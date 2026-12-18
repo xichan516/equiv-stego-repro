@@ -162,6 +162,11 @@ def part_real():
     return rows
 
 
+def dev(auc):
+    """论文表 10 的 dev 列：max(AUC, 1−AUC) 相对 0.5 偶然水平的偏离。"""
+    return max(auc, 1.0 - auc) - 0.5
+
+
 def main():
     print("== A 受控聚合信道 ==")
     auc_tr, acc_tr, tpr_tr, auc_sh, n = part_controlled()
@@ -173,18 +178,22 @@ def main():
     lines = ["# E31 训练型窗口级隐写分析（D2 / P0-5）", "",
              "特征：词 1–3 gram TF-IDF（min_df=2）；分类器：L2 逻辑回归；"
              "交叉验证：受控按文档分组 5 折，真实文本 edited 评估按用例分组 5 折、"
-             "all 评估分层 5 折；AUC/accuracy/TPR@FPR=1% 均由折外概率计算；"
-             "折外 AUC 小于 0.5 时先做方向校准（取 1−s）再算 accuracy 与 TPR。随机种子 %d。" % SEED, "",
+             "all 评估分层 5 折；AUC/accuracy/TPR@FPR=1%% 均由折外概率计算；"
+             "折外 AUC 小于 0.5 时先做方向校准（取 1−s）再算 accuracy 与 TPR。"
+             "dev = max(AUC,1−AUC)−0.5。随机种子 %d。" % SEED, "",
              "## A. 受控语料聚合信道（%d 窗口）" % n, "",
-             "| 检测器 | AUC | accuracy | TPR@FPR=1%% |", "|---|---|---|---|",
-             "| 浅层质心距离（与训练分类器同窗口） | %.3f | — | — |" % auc_sh,
-             "| 训练型 1–3 gram 分类器 | %.3f | %.3f | %.3f |" % (auc_tr, acc_tr, tpr_tr), "",
+             "| 检测器 | AUC | dev | accuracy | TPR@FPR=1%% |",
+             "|---|---|---|---|---|",
+             "| 浅层质心距离（与训练分类器同窗口） | %.3f | %.3f | — | — |"
+             % (auc_sh, dev(auc_sh)),
+             "| 训练型 1–3 gram 分类器 | %.3f | %.3f | %.3f | %.3f |"
+             % (auc_tr, dev(auc_tr), acc_tr, tpr_tr), "",
              "## B. 真实文本等价替换信道（六语种，edited 区域评估）", "",
-             "| 语言 | edited 窗口对数 | AUC | accuracy | TPR@FPR=1%% | 全文 AUC |",
-             "|---|---|---|---|---|---|"]
+             "| 语言 | edited 窗口对数 | AUC | dev | accuracy | TPR@FPR=1%% | 全文 AUC |",
+             "|---|---|---|---|---|---|---|"]
     for lang, n_ed, auc_ed, acc_ed, tpr_ed, auc_all in rows:
-        lines.append("| %s | %d | %.3f | %.3f | %.3f | %.3f |"
-                     % (lang, n_ed, auc_ed, acc_ed, tpr_ed, auc_all))
+        lines.append("| %s | %d | %.3f | %.3f | %.3f | %.3f | %.3f |"
+                     % (lang, n_ed, auc_ed, dev(auc_ed), acc_ed, tpr_ed, auc_all))
     lines += ["", "## 读法", "",
               "- **edited 评估是主口径**：只看改动区间对齐的 cover/stego 窗口对，"
               "即 warden 面对编辑区时的检测问题；按用例分组 5 折，防同文档泄漏。",
@@ -198,13 +207,15 @@ def main():
     import csv as _csv
     with open(os.path.join(RES, "31_detector.csv"), "w", encoding="utf-8", newline="") as fh:
         w = _csv.writer(fh)
-        w.writerow(["part", "lang", "n_windows", "auc", "accuracy", "tpr_at_fpr1", "auc_all"])
-        w.writerow(["controlled", "-", n, "%.4f" % auc_tr, "%.4f" % acc_tr,
-                    "%.4f" % tpr_tr, ""])
-        w.writerow(["controlled_shallow", "-", n, "%.4f" % auc_sh, "", "", ""])
+        w.writerow(["part", "lang", "n_windows", "auc", "dev",
+                    "accuracy", "tpr_at_fpr1", "auc_all"])
+        w.writerow(["controlled", "-", n, "%.4f" % auc_tr, "%.4f" % dev(auc_tr),
+                    "%.4f" % acc_tr, "%.4f" % tpr_tr, ""])
+        w.writerow(["controlled_shallow", "-", n, "%.4f" % auc_sh, "%.4f" % dev(auc_sh),
+                    "", "", ""])
         for lang, n_ed, auc_ed, acc_ed, tpr_ed, auc_all in rows:
-            w.writerow(["real", lang, n_ed, "%.4f" % auc_ed, "%.4f" % acc_ed,
-                        "%.4f" % tpr_ed, "%.4f" % auc_all])
+            w.writerow(["real", lang, n_ed, "%.4f" % auc_ed, "%.4f" % dev(auc_ed),
+                        "%.4f" % acc_ed, "%.4f" % tpr_ed, "%.4f" % auc_all])
     print("wrote", os.path.join(RES, "31_detector.md"))
 
 

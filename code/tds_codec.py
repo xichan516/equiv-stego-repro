@@ -448,7 +448,8 @@ _PAPER_TABLES = [(1, "表1_窗口容量.csv"), (2, "表2_重同步.csv"), (3, "�
                  (4, "表4_隐蔽性.csv"), (5, "表5_真实文本.csv"),
                  (6, "表6_多语种语料.csv"), (7, "表7_多语种实例.csv"),
                  (8, "表8_与文献对比.csv"), (9, "表9_检测器画像.csv"),
-                 (10, "表10_生成式对照.csv"), (11, "表11_分布位移.csv")]
+                 (10, "表10_训练型隐写分析.csv"), (11, "表11_生成式对照.csv"),
+                 (12, "表12_分布位移.csv")]
 _TEX_VALUES = {
     "English": "英文", "Chinese": "中文",
     "long": "长报文", "short": "短报文", "long (cross-lingual)": "长报文（跨语言）",
@@ -473,8 +474,9 @@ _PAPER_HEADERS = {
         "覆盖原文(长)", "比特/千词(长)"],
     8: ["指标", "本体制", "逐槽位替换"],
     9: ["语言", "n-gramΔ%", "distilgpt2比值", "Spark-4B比值"],
-    10: ["文本", "Spark困惑度"],
-    11: ["语言", "自然半径", "编辑位移", "位移/半径"],
+    10: ["设置", "偏差", "准确率", "TPR@1%"],
+    11: ["文本", "Spark困惑度"],
+    12: ["语言", "自然半径", "编辑位移", "位移/半径"],
 }
 
 _NUM = re.compile(r"[-−]?\d+(?:\.\d+)?(?:×10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?")
@@ -507,27 +509,61 @@ def _paper_text():
     tex = os.path.join(ROOT, "paper", "en", "paper.tex")
 
     def _tex_tables(src):
-        """把一段 tex 源文里的所有 longtable 转成 '表 n　tex' 文本小节。"""
+        """把 tex 源文里的所有表（longtable 或 table/tabular）转成 '表 n　tex' 小节。
+
+        表号按源文出现顺序，即 LaTeX 顺序编号。
+        """
         sections = []
-        for n, block in enumerate(re.findall(r"\\begin\{longtable\}.*?\\end\{longtable\}", src, re.S), 1):
-            body = block.split("\\endlastfoot")[-1]
+
+        def _clean_cells(line):
+            cells = [c.strip().replace("\\allowbreak{}", "") for c in line.split("&")]
+            cells = [_TEX_VALUES.get(c, c) for c in cells]
+            return [c.replace(" words", " 词").replace(" tokens", " 词").replace(" chars", " 字")
+                    for c in cells]
+
+        def _emit(n, head, rows):
             sections.append(f"表 {n}\u3000tex")
+            if head:
+                sections.append("| " + " | ".join(head) + " |")
+            sections.extend("| " + " | ".join(r) + " |" for r in rows)
+            sections.append("")
+
+        pat = re.compile(r"\\begin\{longtable\}.*?\\end\{longtable\}"
+                         r"|\\begin\{table\*?\}.*?\\end\{table\*?\}", re.S)
+        for n, m in enumerate(pat.finditer(src), 1):
+            block = m.group(0)
             rows = []
-            for line in body.split("\\\\"):
-                line = line.strip()
-                if "&" not in line:
-                    continue
-                cells = [c.strip().replace("\\allowbreak{}", "") for c in line.split("&")]
-                cells = [_TEX_VALUES.get(c, c) for c in cells]
-                cells = [c.replace(" words", " 词").replace(" tokens", " 词").replace(" chars", " 字")
-                         for c in cells]
-                rows.append("| " + " | ".join(cells) + " |")
-            if rows:
+            if block.startswith("\\begin{longtable}"):
+                body = block.split("\\endlastfoot")[-1]
+                for chunk in body.split("\\\\"):
+                    line = " ".join(chunk.split())
+                    if "&" in line:
+                        rows.append(_clean_cells(line))
                 hdr = _PAPER_HEADERS.get(n)
                 if hdr:
-                    sections.append("| " + " | ".join(hdr) + " |")
-                sections.extend(rows)
-            sections.append("")
+                    _emit(n, hdr, rows)
+                elif rows:
+                    _emit(n, rows[0], rows[1:])
+                continue
+            # table / table* with tabular: rows sit between \midrule and \end{tabular}
+            tm = re.search(r"\\midrule(.*?)\\end\{tabular\}", block, re.S)
+            if not tm:
+                continue
+            body = tm.group(1)
+            for chunk in body.split("\\\\"):
+                chunk = re.sub(r"\\(?:midrule|bottomrule|toprule|"
+                               r"cmidrule(?:\([^)]*\))?\{[^}]*\}|"
+                               r"addlinespace(?:\[[^\]]*\])?)", " ", chunk)
+                line = " ".join(chunk.split())
+                if "&" in line:
+                    rows.append(_clean_cells(line))
+            if not rows:
+                continue
+            hdr = _PAPER_HEADERS.get(n)
+            if hdr:
+                _emit(n, hdr, rows[1:])
+            else:
+                _emit(n, rows[0], rows[1:])
         return sections
 
     out = []
@@ -585,9 +621,11 @@ def check_paper(check=False):
            7: ["26_multilingual.md"],
            8: ["13_vs_literature.md"],
            9: ["27_fluency.md", "28_neural_lm.md", "28_neural_lm_Spark-X2.6-4B.md"],
-           10: ["29_generative_baseline.md"],
-           11: ["30_displacement.md"]}
-    analytic = {0.729, 0.512, 0.343}          # (1-r)^3, r = 0.1/0.2/0.3
+           10: ["31_detector.md", "31_detector.csv"],
+           11: ["29_generative_baseline.md"],
+           12: ["30_displacement.md"]}
+    # (1-r)^3, r = 0.1/0.2/0.3; plus the Table-6 extended slot rate 4205/75726 = 5.55%
+    analytic = {0.729, 0.512, 0.343, 5.55}
     ok = True
     for n, files in src.items():
         rows = _paper_table(paper, n)
@@ -658,7 +696,7 @@ def export_paper(out=None, check=False):
         "# result/ — 论文用到的结果\n\n"
         "由 `python code/cli.py export` 生成。\n\n"
         "| 目录 | 内容 |\n|---|---|\n"
-        "| `01_论文表/` | 表 1–表 11 的 CSV |\n"
+        "| `01_论文表/` | 表 1–表 12 的 CSV |\n"
         "| `02_真实文本/` | 六组实例，每组含 `原文.txt`、`密文.txt`、`逐条改动.csv`、`说明.md` |\n"
         "| `03_图/` | 图 1–图 3（PNG + SVG，图内英文） |\n"
         "| `04_原始实验输出/` | `prototype/results` 的只读副本 |\n\n"

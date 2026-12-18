@@ -1,0 +1,701 @@
+\documentclass[final,5p,times,twocolumn]{elsarticle}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{SimSun}
+\newfontfamily{\cyrfont}{Times New Roman}  % 多语种章节的俄文示例用（副本新增）
+\usepackage{amsmath,amssymb}
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\newtheorem{theorem}{Theorem}[section]
+\usepackage{booktabs,array,calc}\setlength{\tabcolsep}{3pt}
+\usepackage[hidelinks]{hyperref}
+\newenvironment{Shaded}{\begin{quote}\ttfamily\small}{\end{quote}}
+\newenvironment{Highlighting}{}{}
+\providecommand{\pandocbounded}[1]{#1}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\journal{Computers \& Security}
+\begin{document}
+\begin{frontmatter}
+\title{Equivalence-Substitution Text Steganography with Keyed Synchronization and an Auditable Decision Rule}
+\author[1]{Xu Chen}
+\author[1]{Chen Jinyan}
+\author[1]{Hui Yanru}
+\author[1]{Wang Di}
+\author[1]{Cui Jian}
+\author[1]{Yao Minghong}
+\author[1]{Yu Qiuye\corref{cor1}}
+\ead{yuqiuye@jisu.edu.cn}
+\affiliation[1]{organization={Jilin International Studies University},
+            addressline={},
+            city={Changchun},
+            postcode={},
+            state={},
+            country={China}}
+\cortext[cor1]{Corresponding author.}
+\begin{abstract}
+Traditional text steganography alters characters, words or whitespace, or chooses tokens during generation; each path leaves a trace a detector can expose. This paper deploys meaning-preserving equivalence substitution---synonyms, spelling variants and numeral styles---as the channel on real text, and secures it with key-derived word-level synchronization and a private decision rule (a length field and a CRC) whose false-alarm rate is computable. A windowed topic-distribution analysis serves as the analytical framework: it bounds the aggregate channel at 1--2 bits per window on controlled corpora and measures the real-text displacement of equivalence edits at 0.4--15 per cent of the window's own natural radius, so the substitution channel carries the message. The deployed channel reaches 8--15 bits per window across six languages; false alarms run at about \(1.4\times10^{-4}\) and damaged payloads are reported unreadable. Cross-language messages of 704--1016 bits are recovered exactly on public-domain English and Chinese books and on eight further books in Japanese, Russian, German and French. Fluency detectors see only a few per cent perplexity shift, whereas a trained window-level classifier separates edited regions in every language (accuracy 0.59--1.00). The aggregate and permutation channels remain synthetic-only and the style trace is conceded; indistinguishability is bounded rather than proved (total-variation advantage at most 0.025 for histogram tests), and an active warden degrades the channel to an auditable no-packet failure.
+\end{abstract}
+\begin{highlights}
+\item Equivalence substitution carries 8--15 bits per window on real text, six languages.
+\item Key-derived markers, a length field and a CRC give a computable false-alarm rate.
+\item Topic-distribution analysis bounds the reliable regime at 1--2 bits per window.
+\item On real text the distributional shift is below the carrier's own noise floor.
+\item Detectors see few per cent shift; a generative baseline leaves a machine trace.
+\end{highlights}
+\begin{keyword}
+linguistic steganography \sep equivalence substitution \sep word-level synchronization \sep false-alarm rate \sep topic models
+\end{keyword}
+\end{frontmatter}
+
+
+\section{Introduction}\label{introduction}
+
+Text is one of the most common carriers for information hiding, but it offers far less room to alter than an image, and every alteration can be noticed. Traditional text steganography usually alters characters, words or whitespace within the same modality, or chooses tokens during generation; these paths leave traces that a detector can expose by comparison. This section explains why existing methods cannot leave the letter alone, what this costs, and what a different way must answer.
+
+Letter-level methods bind capacity and trace to the same place, so the more that can be changed the more there is to see; distribution-level methods can separate the two, because the edit lands on a statistic, and a statistic is a property of the whole passage that points at no single character. Hence the question this paper answers: can a meaning-preserving substitution channel, sized by a distributional capacity analysis and adjudicated by a private decision rule, run end to end on real text and be audited at every edit?
+
+Where capacity comes from depends on how it is counted. Counted as entropy per choice, a 400-word document with forty per cent of its positions editable holds hundreds of bits; counted as an aggregate, how much it holds depends on how far the aggregate can be pushed and whether, once pushed, it stays separable from natural fluctuation. These are two resources: capacity on the letter is free, while capacity in the distribution must be bought with reach and separability.
+
+Deciding whether a message is present is a second difficulty. An aggregate decoder emits bits for any text and has no natural decision point. If the test is whether the decoded result looks like natural language, it holds trivially once the payload is encrypted; if the test is whether the statistics look anomalous, the test is public and can be turned against the scheme. The rule must be independent of the payload, private to the key, and computable.
+
+The real difficulty is the text itself. Reordering words in a window leaves the histogram unchanged but scrambles real word order into nonsense. What remains is meaning-preserving substitution, and how far it reaches and whether it shows must be measured.
+
+The paper answers with a deployment mode, a decision rule, and an analytical framework. The deployment mode makes equivalence substitution---synonyms, spelling variants, numeral styles and function words, with word order and syntax untouched---the channel that runs on real text, and every edit is released with its context so that the message can be audited line by line. The decision rule uses three key-derived words for word-level synchronization, a length field and a CRC, so that the false-alarm rate is computable and an unreadable payload is reported as unreadable. The analytical framework is the windowed topic-distribution model: it re-calibrates the noise floor inside each 200--500-word window, derives the reliability criterion that bounds the aggregate channel to 1--2 bits per window, and measures how far the substitution edits actually move the distribution on real text---the answer, one to two orders of magnitude below the carrier's own noise floor, is what sends the deployment to equivalence substitution.
+
+At the window scale, two bits per window are error-free at 200, 500 and 1000 words, and the density at 200 words is five times that at 1000; a 2000-word document laid out in ten windows carries 50 bits on the controlled corpora (permutation plus aggregate channel), and all twenty independent transmissions recover there. No false synchronization was observed over 240,000 words of natural text (about 1,200 windows, a 95\% upper bound of roughly 0.0025 per window), and after a random deletion of thirty per cent of the words nearly forty per cent of the windows can still be re-acquired. Two long public-domain works carry 704--1016-bit operational messages across languages and recover them exactly, with every edit checkable.
+
+Carrying information in a topic distribution is not new, topic watermarks already do it; aligning by a synchronization header is not new either, image watermarking has done it for years. What this paper claims is three things brought together and measured end to end: a meaning-preserving deployment mode, in which real text is edited only inside interchangeable classes and the message is audited edit by edit; a private decision rule, in which key-derived markers, a length field and a CRC turn decoding into an auditable verdict with a computable false-alarm rate; and a windowed topic-distribution analysis, which sizes the channel, bounds the reliable regime, and shows why the distributional channel stays on controlled corpora---the real-text displacement it measures is one to two orders of magnitude below the carrier's own noise floor. The pieces close into one link: a reachable radius and an error condition, a synchronization and decision rule, and an end-to-end cross-lingual transfer that runs on public-domain text in six languages.
+
+\section{Related work}\label{related-work}
+
+The earliest family edits words. Synonym substitution indexes each synonym set and lets the chosen form carry \(\lfloor\log_2|S|\rfloor\) bits \cite{ref1,ref32,ref33}; case, punctuation, whitespace and zero-width characters are the same kind. Another family edits appearance: colour coding \cite{ref2} and CSS attribute coding \cite{ref3} place the message in the rendering layer, where capacity is high but a re-typeset copy loses it. Their common point is that the message is bound to one altered symbol: one look at that spot reveals the message or at least raises suspicion; capacity equals the number of editable spots times the bits per spot; and the trace sits there too.
+
+The second family chooses words at generation time. Markov chains \cite{ref4,ref5} and neural language models \cite{ref6} turn steganography into keyed sampling; edit-based methods \cite{ref7} replace existing sentences with a masked language model; LLM-based generative steganography \cite{ref8,ref9,ref10,ref11} reaches tens of bits per sentence, refined for tokenization inconsistency \cite{ref12} and learned cost functions \cite{ref13}; further work redraws the cover with a generative model so that the stego text keeps the natural distribution \cite{ref14,ref15}. These methods presuppose control over generation, or a model consistent with the receiver's: where that holds, capacity is high; where it does not, they fail.
+
+The third family places the message in a distribution. Semantic watermarks carve separable regions in sentence-embedding space \cite{ref16,ref17}, with extensions robust to sub-sentence ordering \cite{ref18}; topic watermarks adjust token probabilities by topic group at generation \cite{ref19,ref20}. They already use the distribution as a carrier, but the aim and premises differ: a watermark wants a third-party-verifiable provenance mark, and its detector can be public; covert communication treats the detector as the adversary, and the decision rule must stay with the key holder. The watermark literature also mostly avoids the false-alarm rate and capacity bounds that covert communication must answer.
+
+Besides, a set of tools can be borrowed directly \cite{ref30,ref31}. Cachin's information-theoretic model \cite{ref21} gives the formal definition of secure steganography; the optimal-test framework for watermark detection \cite{ref22} gives the general solution of maximizing detection power at a fixed false-alarm rate; work on cost functions and provable security \cite{ref13,ref23} concerns the same quantity; synchronization and geometric alignment are standard in image watermarking \cite{ref24,ref25,ref26}; minimum-distortion embedding and permutation codes \cite{ref27,ref28,ref29} supply the rigorous language. Linguistic steganography barely performs explicit synchronization, so losing one passage destroys the whole document, a gap left open for long.
+
+\section{Method}\label{method}
+
+On the letter, the carrier is a symbol; in the distribution, it is a set of statistics. Segment a passage into words and compute a proportion vector through the topic profile; that vector is its position in topic space. Change one word and the position moves, by an amount set by the distance between the two words in topic space. The message is not in which word was changed but in where the passage ended up.
+
+A whole document has one position, holding about one codeword, and moving it requires rewriting the whole document. Cut the document into 200--500-word windows and each window has its own position, with the noise floor re-calibrated at that length. More windows mean more positions, and capacity grows linearly with their number. Window lengths come from the key, the segmentation is part of the key, and the receiver re-aligns from the markers.
+
+Each window carries two kinds of information. Position comes from synonym substitution: the window's topic proportions are pushed toward a codeword, 1--2 bits per window. Order comes from permutation: the first four words of the head are reordered, \(4!=24\) orderings, 4.58 bits. The two do not interfere, since substitution changes the histogram but not the order and permutation changes the order but not the histogram; they also fail in opposite directions, deletion and substitution hurting position and shuffling hurting order, so each backs the other up. Writing a codeword onto the distribution is modulation and reading it back is demodulation, the same thing as encoding and decoding.
+
+The window must be locatable by the receiver, otherwise the rest is wasted. A group of key-derived words at the head of each window acts as a marker; adjacent windows use different words, and several variants are kept in rotation. Without the key one does not know which words to look for, and after losing a few windows the receiver can still re-align by enumerating the variants.
+
+The two mechanisms above hold on controlled corpora and must be discounted on real text. The word order of a real sentence cannot be moved without making it unreadable; only the word form can change. Real text therefore runs the deployed mode: substitute only within interchangeable classes such as synonyms, spelling variants and numeral styles, with word order, syntax, punctuation and capitalisation untouched. Capacity falls to about a third of the controlled-corpus figure, and what it buys is semantic preservation that actually works; the distributional channel remains an analytical instrument that sizes this mode and explains its limits, not a second carrier to be deployed.
+
+This approach does not promise better hiding; it changes the dimension of the carrier. The price must be stated in advance: one or two bits per window, tens of bits for a two-thousand-word document, enough for a short instruction, a status flag and a key-rotation seed, and not for continuous text. Concretely, the 216-bit short payload---a 23-character instruction---fits into a few thousand words and returns exactly, and the channel is aimed at text that will be republished, excerpted, machine-translated or OCR'd rather than polished by a human, so nothing may depend on layout or on one particular word. What remains is engineering and proof: how the algorithm is written, what the measurements say, and where the boundary lies.
+
+\begin{algorithm}[!ht]
+\caption{Encoding (equivalence-substitution deployment)}\label{alg:enc}
+\begin{algorithmic}[1]
+\Require key \(K\), carrier tokens \(T\), message \(m\)
+\Ensure stego text \(T'\) plus an edit audit list
+\State cut \(T\) into windows at the lengths drawn from \(K\); cut each head zone
+\State draw the three marker words of each window from \(K\)
+\For{each window}
+  \For{each keyed offset \(o\) in the eight-offset set}
+    \State substitute equivalence classes at the window's slots by offset \(o\); decode
+    \If{the decode equals the target codeword and slot pattern} keep and break
+    \EndIf
+  \EndFor
+\EndFor
+\State assemble the frame \(s\,\|\,\ell\,\|\,p\,\|\,\mathrm{CRC}\) and write the edits into \(T\)
+\State \Return \(T'\) and the list of edits with context
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[!ht]
+\caption{Decoding and adjudication}\label{alg:dec}
+\begin{algorithmic}[1]
+\Require key \(K\), stego tokens \(T'\)
+\State search the marker variants of \(K\) in order of synchronization distance; accept hits at distance at most \(\tau\)
+\State cut windows at the lengths given by \(K\)
+\For{each window}
+  \State decode the aggregate codeword and the slot symbols at the eight keyed offsets
+\EndFor
+\State reassemble the frame in order; read the length field; verify the CRC
+\If{verification fails} \Return no packet
+\Else \Return \(m\) and the audit list
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Encoding, decoding and the decision rule}\label{algorithm}
+
+Let \(x\) be the word-frequency vector of a passage and \(\Phi\) the matrix of topic profiles. The window histogram is
+
+\[\hat\theta(x)=\frac{\Phi^{\top}x}{\|\Phi^{\top}x\|_1}. \tag{1}\]
+
+\(\hat\theta\) is a probability vector on the simplex of topic proportions, and the position of a window is this single point. The topic profile matrix \(\Phi\) is estimated once by LDA on a reference corpus and then frozen; it is shipped with the key and shared by both ends. The receiver never re-estimates the topic model, because doing so would drown the small window displacement in model jitter.
+
+The sender can rewrite, replacing a word with a synonym of the same concept; can reorder, permuting words inside a window; and holds a key. The receiver knows the key but not how the text was cut. Window lengths are drawn from 200 or 500 words by the key, the \(j\)-th window having length \(L_j\). The adversary sees only the final text and knows every detail of the scheme, but not the key; it cannot modify the text and can only make a statistical decision. Both radii are re-calibrated at the window scale:
+
+\[\begin{gathered}
+r_{\mathrm{nat}}(L)=\mathbb{E}_{x\sim\mathcal{C},\,|x|=L}\big[J\!S(\hat\theta(x),\mu)\big],\\
+r_{\mathrm{reach}}(L,\delta)=\mathbb{E}_{x}\Big[\max_{x'\in\mathcal{A}_\delta(x)}J\!S(\hat\theta(x'),\hat\theta(x))\Big]
+\end{gathered}\tag{2}\]
+
+the first a noise floor, the second a signal ceiling. The reach grows with the rewriting budget \(\delta\), the natural radius falls with window length, and their ratio fixes how many codewords can be told apart.
+
+Three words at the head of each window act as a marker, drawn without replacement from the two hundred most topic-neutral words by the key, and cycled over sixteen variants. Without the key one cannot tell which three words to look for; adjacent windows use different words, and sixteen variants stretch the period sixteen-fold, so after losing a few windows the receiver only has to try sixteen candidates to re-align. Chinese is segmented into words before substitution, so that fixed compounds are never entered; a character-level attempt turns 我们 into 吾们, which is unusable.
+
+The aggregate channel pushes the window's \(\hat\theta\) toward a codeword \(c_i\). Codewords are laid out on the simplex at minimum distance, and which codeword a window can take depends on the relation between reach and code distance. The sender only substitutes synonyms; the rewriting budget \(\delta\) is the fraction of words allowed to change. The encoder tries eight keyed offsets and keeps the first that decodes; the receiver, which holds the same key, tries the same eight offsets, so the search costs the receiver nothing beyond eight nearest-codeword lookups. One to two bits per window.
+
+The order channel permutes the first four words of the head zone, so one of \(4!=24\) orderings carries 4.58 bits. Being a permutation, it leaves the word set and word frequencies unchanged, hence \(\hat\theta\) bit-for-bit identical, and a histogram-based detector sees nothing. A selective variant draws three of the eight most frequent head words and places them in a chosen order, giving 8×7×6=336 symbols and 8.39 bits at the cost of a positional trace.
+
+The frame is
+
+\[\mathcal{F}=\underbrace{s}_{m}\ \|\ \underbrace{\ell}_{L}\ \|\ \underbrace{p}_{\ell}\ \|\ \underbrace{\text{CRC}}_{c}, \tag{3}\]
+
+where \(s\) is the key-derived synchronization string, \(\ell\) the payload length in bits, and the CRC covers what precedes it. The receiver searches the document for markers, cuts each window, decodes the aggregate codeword and the permutation symbol, reassembles the message in order and verifies it. If verification fails it reports no packet; it does not guess. This matters more than capacity.
+
+Decoding first locates the markers, trying the sixteen variants in order of synchronization distance, then cuts the windows at the lengths the key gives; it decodes the symbols, taking the nearest codeword and the inverse permutation, and finally reassembles the frame, reading the length, taking the payload and checking the CRC. If any step fails, the output is no packet.
+
+How far one substitution can push the distribution is computable. Let \(D_\varphi=\max_{w,v}\|\varphi_w-\varphi_v\|_1\). With \(B\) substitutions inside a window, the linearity of (1) and the triangle inequality give
+
+\[\|\hat\theta'-\hat\theta\|_1=\Big\|\tfrac1{L}\textstyle\sum_{t=1}^{B}(\varphi_{v_t}-\varphi_{w_t})\Big\|_1\le \tfrac{B D_\varphi}{L}. \tag{4}\]
+
+About \(0.39L\) positions are replaceable, so \(B/L\approx0.39\delta\): the displacement does not depend on window length, only on the rewriting fraction and the geometry of the vocabulary. The constant 0.39 is the fraction of editable words under the substitution table used here, computed from the controlled corpus. On real text the corresponding fraction is the slot rate of Table~\ref{tab:6}---0.4 to 8.7 per cent---so the real-text displacement is one to two orders of magnitude smaller, which Table~\ref{tab:11} measures directly. This contradicts the intuition that shorter windows are easier to push. What governs total capacity is the number of windows, not their size.
+
+The condition for reliable decoding follows from the same inequality. Take the Hellinger distance \(H\), with \(J\!S=H^2\), let \(c_i\) be the true codeword and \(\rho=H(\hat\theta,c_i)\) the estimation error. Then \(H(\hat\theta,c_j)\ge H(c_i,c_j)-\rho\) for every \(j\ne i\). As soon as \(H(c_i,c_j)>2\rho\), \(c_j\) cannot beat \(c_i\) and the maximum-likelihood decision is correct. In \(J\!S\) terms the condition reads \(d_{\min}>4r_{\mathrm{nat}}^2\). It is conservative, and the measurements later show the margin.
+
+A false alarm is a packet reported where none exists, and it comes from accidental matches in the decoded bits. Assume those bits are approximately independent and uniform when no message is present. A candidate counts as a packet only if its synchronization distance is at most \(\tau\) and its CRC passes, so
+
+\[\begin{gathered}
+p_{\mathrm{slot}}\le 2^{-(m+c)}\sum_{i=0}^{\tau}\binom{m}{i}2^{-i},\\
+P_{\mathrm{FA}}(W)=1-(1-p_{\mathrm{slot}})^W\le W p_{\mathrm{slot}}
+\end{gathered}\tag{5}\]
+
+After a synchronization hit, if the payload read differs from the true payload, its CRC matches the received field with probability \(2^{-c}\), whatever the payload length. Together the two statements hold the probability of emitting a wrong message to the order of \(2^{-c}\), while misses are set by the signal-to-noise ratio. The two knobs move independently.
+
+If words are deleted independently with probability \(r\), a three-word marker survives with probability \((1-r)^3\), which is the analytic fraction of re-synchronizable windows. Word-level markers cap the worst case at one window: a lost passage costs that passage, later windows re-align on the next marker, and the stream need not be retransmitted. The older design of one codeword slot per document behaves in the opposite way.
+
+Chinese substitution pairs are one character for one character （和/与、把/将、都/均、从/自、如/若）, so that re-segmentation at the receiver stays stable. English uses eighty-four pairs, in three groups: synonyms, spelling variants and numeral styles. The encoder's cost is dominated by the window search, at most eight offsets per window; the decoder needs one nearest-codeword lookup and one inverse permutation per window, both constant.
+
+\emph{Threat model.} The adversary is a passive statistical distinguisher in Cachin's sense: it observes the final text, knows the scheme and the deployment mode but not the key, cannot modify the text, and outputs a binary decision. Against this adversary the paper measures rather than proves: the synchronization string, the length field and the CRC bound the false-alarm rate of the decision rule (5), and the detectors of Tables~\ref{tab:4},~\ref{tab:8} and~\ref{tab:9} quantify how far the stego text drifts from the cover under each statistic. Indistinguishability from natural text in \emph{all} statistics is neither proved nor verified, and an active adversary that edits the text toward its natural distribution is not modelled; both are stated in the limitations rather than hidden.
+
+\subsection{Provable security bounds}\label{security-bounds}
+
+The threat model of Section~\ref{introduction} is a passive statistical distinguisher; against it the scheme offers two provable bounds rather than an assumption of hiding.
+
+\begin{theorem}[False alarm of the decision rule]\label{thm:fa}
+Assume that, when no message is present, the decoded bits are approximately independent and uniform. Then the probability that the rule of eq.~(5) emits a packet where none exists satisfies \(P_{\mathrm{FA}}(W)\le W\,p_{\mathrm{slot}}\) with \(p_{\mathrm{slot}}\le 2^{-(m+c)}\sum_{i=0}^{\tau}\binom{m}{i}2^{-i}\).
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+A false packet needs a spurious marker hit, i.e.\ at most \(\tau\) bit mismatches in the \(m\)-bit synchronization string, of probability \(\sum_{i\le\tau}\binom{m}{i}2^{-m-i}\), followed by a CRC match, of probability \(2^{-c}\); a union bound over the \(W\) candidate windows gives the stated upper bound.
+\end{proof}
+
+\begin{theorem}[Advantage bound for histogram tests]\label{thm:tv}
+Model the natural 500-token window histogram as a Gaussian with covariance \(\Sigma\) around the corpus centroid, and the edited window histogram as the same Gaussian shifted by \(\Delta\). Let the measured Jensen--Shannon divergence (log2) between a cover window and its equivalence-edited version be \(\mathrm{disp}\), so that the Hellinger distance satisfies \(H^2=\mathrm{disp}\). Then the Kullback--Leibler divergence of the two window distributions obeys \(\mathrm{KL}=-4\ln(1-\mathrm{disp})\le 4\,\mathrm{disp}/(1-\mathrm{disp})\), and by Pinsker's inequality any test that observes the window histogram separates the cover window from its edited version with total-variation advantage at most \(\sqrt{-2\ln(1-\mathrm{disp})}\le\sqrt{2\,\mathrm{disp}/(1-\mathrm{disp})}\).
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+For two Gaussians with a common covariance, the Hellinger affinity is \(\exp(-\delta/8)\) with \(\delta=\Delta^{\top}\Sigma^{-1}\Delta\), and \(H^2=1-\exp(-\delta/8)\), so \(\delta=-8\ln(1-\mathrm{disp})\) and \(\mathrm{KL}=\delta/2\); Pinsker gives \(\mathrm{TV}\le\sqrt{\mathrm{KL}/2}\).
+\end{proof}
+
+With the measured displacements of Table~\ref{tab:11} (\(\mathrm{disp}\le0.0003\) in the worst language), Theorem~\ref{thm:tv} bounds the advantage of every histogram-based test by about \(0.025\) in total variation: the distributional trace of the equivalence edits is provably within a few per cent of chance for a warden that reads the topic distribution. This is the formal counterpart of the measured displacement ratios: the trace is not hidden because the edit is clever, but because the shift is an order of magnitude smaller than the carrier's own window-to-window fluctuation. Tests that read surface forms instead of \(\hat\theta\)---the trained n-gram classifier of Table~\ref{tab:12}---see more, and the two measurements agree: the distribution is quiet, the letters are not.
+
+\paragraph{Active warden.}
+An adversary that rewrites rather than observes acts on the channel through three levers, each of which the scheme answers by an auditable failure rather than a wrong message. Machine translation and clause reordering destroy the key-derived marker words, so the receiver finds no marker and reports no packet; optical character recognition and re-typesetting inject character errors that the CRC catches, again reported as no packet; synonym normalization undoes the substitution itself, deleting the carried bits while the frame may survive, and the length field then reports a short or missing payload. An adversary that actively corrects the distribution toward its natural form---the distribution-correcting warden of the limitations---is not modelled and would trade the warden's own rewriting budget against the reach of eq.~(4); we state this as an open bound rather than pretend to a proof.
+
+\section{Experiments}\label{experiments}
+
+The experiments run on two kinds of corpus. Controlled corpora measure capacity, synchronization, robustness and detectability; real text runs end to end. Controlled corpora are synthesised against topic profiles, with 40 windows per cell and a rewriting budget of 0.5; real text uses Newton's \emph{Principia} in its 1846 English translation and the anthology \emph{Guwen Guanzhi}, both public domain and parsed from local EPUB files. All runs use fixed seeds, and two independent runs produce byte-identical result files.
+
+\subsection{RQ1: how much a window carries}\label{rq1}
+
+Table~\ref{tab:1} gives the relation at the window scale. Raw encoding produces error rates between 0.05 and 0.375, and the failures are concentrated in a few windows that cannot be pushed: the author's lexical bias points against the codeword and half the budget is not enough. Encoder-side window search brings the rate down to 0--0.075 at no cost to the receiver. Two bits per window are error-free at all three lengths, yet capacity density differs widely: 200-word windows give 10 bits per thousand words, five times what 1000-word windows give.
+
+\begin{table*}[!ht]
+\centering
+\caption{Window capacity (40 windows per cell, rewriting budget 0.5)}\label{tab:1}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}@{}}
+\toprule
+window words & bit/\allowbreak{}window & reach & natural radius & code distance & BER (raw) & BER (+ search) & bits per 1000 words \\
+\midrule
+200 & 1 & 0.0306 & 0.0100 & 0.0308 & 0.050 & 0.000 & 5.0 \\
+200 & 2 & 0.0306 & 0.0100 & 0.0094 & 0.050 & 0.000 & 10.0 \\
+200 & 3 & 0.0306 & 0.0100 & 0.0045 & 0.150 & 0.075 & 15.0 \\
+500 & 1 & 0.0264 & 0.0119 & 0.0260 & 0.150 & 0.000 & 2.0 \\
+500 & 2 & 0.0264 & 0.0119 & 0.0078 & 0.150 & 0.000 & 4.0 \\
+500 & 3 & 0.0264 & 0.0119 & 0.0039 & 0.375 & 0.050 & 6.0 \\
+1000 & 1 & 0.0245 & 0.0099 & 0.0239 & 0.025 & 0.000 & 1.0 \\
+1000 & 2 & 0.0245 & 0.0099 & 0.0071 & 0.200 & 0.000 & 2.0 \\
+1000 & 3 & 0.0245 & 0.0099 & 0.0037 & 0.225 & 0.025 & 3.0 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{BER} counts windows that fail to decode; an entry of 0.000 means 0 failures in 40 windows (binomial 95\% upper bound 0.088), and the other entries are likewise fractions of 40, so the error-free claims should be read against that bound. \emph{reach}, \emph{natural radius} and \emph{code distance} are Jensen--Shannon divergences (log2) as in eq.~(2): reach is the expected maximum displacement at the rewriting budget, the natural radius the mean divergence from the corpus centroid, and the code distance the minimum spacing between codewords at that payload. The zero-BER rows are not explained by reach exceeding code distance but by the reliability condition \(d_{\min}>4r_{\mathrm{nat}}^2\): at two bits per window \(d_{\min}=0.0094\) against \(4r_{\mathrm{nat}}^2=0.0004\), so natural fluctuation cannot carry a window across a codeword boundary, while reach only has to be large enough to place a window on the chosen codeword.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\linewidth]{fig1_window_capacity.png}
+\caption{Window capacity (40 windows per cell). (a) Bit error rate against payload per window: open dotted markers are raw encoding, filled solid markers are after encoder-side window search, one colour per window length; every point is annotated and each cell is a single measurement over 40 windows. (b) Capacity density in bits per 1000 words; the density is fixed by the frame layout, so no replicate spread applies.}\label{fig:1}
+\end{figure*}
+
+\subsection{RQ2: synchronization and the false-alarm rate}\label{rq2}
+
+Measured false alarms agree with the bound in order of magnitude. The overall false-alarm rate is 0.443 at \(m{=}4,c{=}8\), 0.000142 at \(m{+}c{=}24\) and 0.00000056 at \(m{+}c{=}32\). Soft synchronization behaves differently: at \(\tau{=}1\) the measured match rate is 0.0351, about 1.8 times the 0.0195 predicted for uniform bits, because the decoded bits carry a bias of 0.0317 and the codeword distribution peaks at 0.532. Soft synchronization has to be measured, not computed.
+
+Re-synchronization can be computed directly. Deleting ten, twenty and thirty per cent of the words gives 0.733, 0.433 and 0.383, against analytic values of 0.729, 0.512 and 0.343. The window-level loss follows the survival of three independent markers; the ``documents with at least one window'' column is measured on twelve documents and is non-monotonic (0.917 at 20\%, 1.000 at 30\%) purely because of that small sample, and the 20\% window fraction sits 0.079 below the analytic 0.512---within the spread of twelve random documents rather than a disagreement with the model.
+
+\begin{table}[!ht]
+\centering
+\caption{Re-acquisition after random word deletion (2000-word document, 12 documents)}\label{tab:2}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule
+deletion & documents with at least one window & mean fraction of windows recovered & analytic \((1-r)^3\) \\
+\midrule
+10\% & 1.000 & 0.733 & 0.729 \\
+20\% & 0.917 & 0.433 & 0.512 \\
+30\% & 1.000 & 0.383 & 0.343 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ3: the two channels and their detectability}\label{rq3}
+
+Table~\ref{tab:3} sets the two permutation modes against five word-level operations. Pure permutation is 1.000 with no attack and under body shuffling, falls to 0.450 and 0.675 under deletion and insertion, and is unharmed by truncation because the head is untouched. The selective mode is lower under the same conditions but carries 3.81 more bits per window. Operations that change words cannot hurt them, operations that change positions can. The aggregate channel is the other way round.
+
+\begin{table*}[!ht]
+\centering
+\caption{Symbol accuracy of the order channel under word-level operations}\label{tab:3}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}@{}}
+\toprule
+mode & bit/\allowbreak{}window & symbols & no attack & body shuffle & delete 10\% & insert 10\% & truncate 80\% \\
+\midrule
+pure permutation & 4.58 & 24 & 1.000 & 1.000 & 0.450 & 0.675 & 1.000 \\
+selective & 8.39 & 336 & 1.000 & 1.000 & 0.200 & 0.550 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+On detectability, the three single-window statistics do not all agree. The word-frequency log-likelihood sits at 0.503 and the head high-frequency share at 0.457---deviations of 0.003 and 0.043 from the 0.5 chance level---but the distance to the centroid gives 0.357, a deviation of 0.143 and the largest of the three: stego windows sit measurably closer to the centroid, because codewords are placed around it. The centroid distance is therefore the strongest of the hand-designed statistics against the aggregate channel. A trained detector is stronger still: on the same kind of controlled windows, a word 1--3-gram logistic-regression classifier separates cover from stego with a deviation of 0.111 from chance, against 0.059 for the centroid statistic measured on the same windows (Table~\ref{tab:12}); the single-window centroid signal is weak and seed-sensitive---the 40-window E18 run of Table~\ref{tab:4} puts it at 0.143, the 200-window run at 0.059---which is itself part of the finding. Averaging either statistic over the windows of a long document would magnify the gap into an exploitable statistic; this paper does not model such a document-level detector, and this is listed among the limitations below. The selective mode moves frequent words to the head and lifts the head share to 0.950, at the price of its extra 3.81 bits.
+
+\begin{table*}[!ht]
+\centering
+\caption{AUC of single-window detection statistics}\label{tab:4}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule
+statistic & natural mean & stego mean & AUC \\
+\midrule
+distance to centroid (aggregate) & 0.6739 & 0.6561 & 0.357 \\
+word-frequency log-likelihood (aggregate) & $-5.9834$ & $-5.9849$ & 0.503 \\
+head high-frequency share (pure perm.) & 0.558 & 0.537 & 0.457 \\
+head high-frequency share (selective) & 0.558 & 1.000 & 0.950 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\linewidth]{fig2_subchannels.png}
+\caption{The two channels. (a) Symbol recovery of the order channel; order changes but frequencies do not, so word-level substitution cannot hurt it. (b) Single-window detectability as $\max(\mathrm{AUC},\,1-\mathrm{AUC})$, the deviation from the 0.5 chance level in either direction; the statistic names follow Table~\ref{tab:4} and the raw AUC of each row is printed beside it.}\label{fig:2}
+\end{figure*}
+
+A 2000-word document is laid out in windows by the key, each carrying 4.58 bits of permutation and one aggregate bit, the aggregate bit repeated twice: five windows yield 24 bits, ten windows 50 bits, and the main payload comes back in all twenty transmissions. The old design needed one or two bits per document and hundreds of documents per message; here delivery costs one document.
+
+\subsection{RQ4: real text and cross-language carriers}\label{rq4}
+
+Real text cannot be reordered, so the equivalence mode takes over. Table~\ref{tab:5} lists six instances. On an English carrier an 84-character message needs 23846 words and 48 windows, and a 23-character message 6795 words and 14 windows; on a Chinese carrier the same Chinese message needs 58464 characters and 118 windows. A cross-lingual payload changes only the number of windows, since the payload is a bit stream and does not care about the carrier language; what changes is the per-window bandwidth, about 29 bits per thousand English words and 17 bits per thousand Chinese characters. This is one difference from generative methods: they require both ends to share one language model, so changing the language means changing the model; here the payload is independent of the carrier language, and changing the language only changes how much each window holds.
+
+\begin{table*}[!ht]
+\centering
+\caption{Six real-text instances (public domain, local EPUB)}\label{tab:5}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1111}}@{}}
+\toprule
+carrier & payload language & type & total bits & windows & text covered & bits per 1000 words (chars) & edits & recovered \\
+\midrule
+English & English & long & 704 & 48 & 23846 words & 29.5 & 347 & yes \\
+English & Chinese & long (cross-lingual) & 1016 & 71 & 35366 words & 28.7 & 510 & yes \\
+Chinese & Chinese & long & 1016 & 118 & 58464 chars & 17.4 & 518 & yes \\
+Chinese & English & long (cross-lingual) & 704 & 83 & 41448 chars & 17.0 & 314 & yes \\
+English & English & short & 216 & 14 & 6795 words & 31.8 & 105 & yes \\
+Chinese & Chinese & short & 264 & 32 & 15813 chars & 16.7 & 134 & yes \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\linewidth]{fig3_realtext.png}
+\caption{Six real-text instances. (a) Capacity density; English rows count words and Chinese rows count characters, as annotated on each bar. (b) Windows required by the same 704-bit long message under the four carrier-to-payload language combinations of Table~\ref{tab:5}; the two short-message instances are omitted because a short message fits every carrier.}\label{fig:3}
+\end{figure*}
+
+Every edit stays inside an interchangeable class. In English the pairs are of the kind centre→center and three→3; in Chinese, 对远祖以及天地之神的祭物 becomes 对于远祖以及天地之神的祭物. The original text, the stego text, the list of edits and their context are released with the results and can be diffed directly. Perceptibility has to be stated as well. For the long English message, eighteen classes end up with both forms in use, of which 212 edits are numeral styles, 99 synonyms and 36 spellings. Numeral styles supply most of the capacity and are also the most conspicuous. A stealth-first variant keeps only the synonym classes, which removes the trace and leaves about a third of the capacity.
+
+\subsection{Multilingual carriers}\label{multilingual-carriers}
+% ==================== 多语种扩展（副本新增草稿） ====================
+
+The equivalence channel needs nothing language-specific except a list of interchangeable forms: the frame, the synchronization markers and the decision rule stay as they are. To check that the carrier does not depend on English or Chinese, the real-text mode was run on four further languages, eight public-domain books in all: two Japanese works from Aozora Bunko, two Russian novels, and two German and two French works extracted from a local public-domain ZIM collection. Each language gets its own equivalence resource. Japanese uses word-level kanji/kana variants (居る/いる, 云う/言う, 様/よう); Russian uses function-word and spelling variants ({\cyrfont чтобы/чтоб}, {\cyrfont же/ж}); German uses orthographic variants---ß→ss under the 1996/2006 reform, the pre-1901 ph→f, Th→T and giebt→gibt---plus numeral styles; French uses the numerals 2--10 with \emph{un}/\emph{une} excluded because they coincide with the indefinite article, two long-standing spelling variants, and eleven register-neutral synonyms. Table~\ref{tab:6} lists the carriers and their slot inventories.
+
+All sixteen transmissions recover. The per-window bandwidth is set by the slot rate: the two Japanese books reach 6--9 per cent of tokens and hold 61--82 bits per thousand tokens, the Russian and German carriers sit at 1.6--5.8 per cent and 16--69 bits per thousand words, and the French carriers at 0.9--1.4 per cent and 8--14 bits per thousand words. The same 704-bit message spreads over 18--23 windows in Japanese, 23--33 in Russian, 79--88 in German and 106--141 in French; a short 216-bit instruction fits everywhere. Figure~\ref{fig:4} compares the density and the window cost across carriers.
+
+\begin{table*}[!ht]
+\centering
+\caption{Multilingual carriers and slot inventories (post-skip counts)}\label{tab:6}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.05}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.26}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.18}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.12}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.15}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.12}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.12}}@{}}
+\toprule
+lang & work & author & chars & tokens (words) & slots & slot rate \\
+\midrule
+JA & Galactic Railroad & K. Miyazawa & 39370 & 17604 & 1099 & 6.24\% \\
+JA & I Am a Cat & S. Natsume & 323397 & 161005 & 14055 & 8.73\% \\
+RU & Crime and Punishment & F. Dostoevsky & 1207813 & 164308 & 9565 & 5.82\% \\
+RU & War and Peace I--II & L. Tolstoy & 1505950 & 193556 & 8359 & 4.32\% \\
+DE & Elective Affinities & J. W. Goethe & 515364 & 69311 & 1109 & 1.60\% \\
+DE & Zarathustra & F. Nietzsche & 518990 & 73893 & 1308 & 1.77\% \\
+FR & Le Rouge et le Noir & Stendhal & 1006789 & 150367 & 1420 & 0.94\% \\
+FR & Une vie & G. de Maupassant & 439209 & 63168 & 886 & 1.40\% \\
+ZH & Guwen Guanzhi (base) & Wu Chucai, Wu Diaohou & 172624 & 75726 & 307 & 0.41\% \\
+ZH & Guwen Guanzhi (extended) & Wu Chucai, Wu Diaohou & 172624 & 75726 & 4205 & 5.55\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Japanese counts Janome word tokens, the other languages whitespace-delimited words; slot rate is the fraction of those tokens that sit inside an equivalence class. The German and French texts are ZIM snapshots, so their character counts include paragraph layout; the two ZH rows are the public-domain \emph{Guwen Guanzhi} under the six basic function-word pairs (\emph{base}) and under the traditional/simplified variants (\emph{extended}, E25); all books are public domain.
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=\linewidth]{fig4_multilingual.png}
+\caption{Multilingual extension; the English and Chinese carriers are shown in Figure~\ref{fig:3}. (a) Capacity density in bits per thousand words or tokens with value labels; hatch patterns distinguish the languages in grayscale, opaque bars are the 216-bit message and translucent bars the 704-bit message; the Japanese carriers hold most and the French least, tracking their slot rates. (b) Windows required by the same 704-bit message; a lower slot rate spreads the message over more windows.}\label{fig:4}
+\end{figure*}
+
+Table~\ref{tab:7} lists the sixteen instances, paired by payload length. Japanese needs the token stream for decoding because re-segmentation at the receiver drifts, exactly as in Chinese; Russian, German and French decode from the text directly, since the whitespace-delimited token stream is stable.
+
+\begin{table*}[!ht]
+\centering
+\caption{Sixteen multilingual real-text instances, paired by payload (clean encoding, English payloads)}\label{tab:7}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.04}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.24}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.06}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.08}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.06}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.06}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.08}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.06}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.17}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.15}}@{}}
+\toprule
+lang & work & \multicolumn{3}{c}{short payload (216 bit)} & \multicolumn{3}{c}{long payload (704 bit)} & long text covered & long bits/1000 \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+ & & bits & windows & edits & bits & windows & edits & & \\
+\midrule
+JA & Galactic Railroad & 216 & 7 & 137 & 704 & 23 & 452 & 11465 tokens & 61.40 \\
+JA & I Am a Cat & 216 & 6 & 119 & 704 & 18 & 385 & 8584 tokens & 82.01 \\
+RU & Crime and Punishment & 216 & 7 & 80 & 704 & 23 & 273 & 11021 words & 63.88 \\
+RU & War and Peace I--II & 216 & 11 & 75 & 704 & 33 & 258 & 16135 words & 43.63 \\
+DE & Elective Affinities & 216 & 25 & 83 & 704 & 88 & 273 & 43772 words & 16.08 \\
+DE & Zarathustra & 216 & 27 & 114 & 704 & 79 & 373 & 39465 words & 17.84 \\
+FR & Le Rouge et le Noir & 216 & 51 & 96 & 704 & 141 & 303 & 70324 words & 10.01 \\
+FR & Une vie & 216 & 32 & 98 & 704 & 106 & 316 & 52864 words & 13.32 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{covered} counts words for RU/DE/FR and Janome tokens for JA; \emph{bits/1000} uses the same unit per carrier; each book contributes one row that carries both payloads, sixteen instances in all, and every one recovers. Densities are rounded to two decimals so that every value traces back to the experiment output.
+
+Two of the four classes deserve the same caveat as the Chinese extended classes. The German carrier mixes nineteenth-century orthography with post-reform spellings, and the French synonym pairs carry a mild register shift; both are the kind of trace a style-consistency check notices, and both are stated here rather than hidden. The multilingual runs are clean encodes only; deletion, rewriting and style attacks on the new languages are not measured.
+
+The same extended classes also lift a capacity ceiling on the public-domain Chinese carrier: the six basic function-word pairs leave the 1695 \emph{Guwen Guanzhi} with 307 usable slots, too few for the long messages of Table~\ref{tab:5}, while the traditional/simplified variants raise the inventory to 4205 slots (the two ZH rows of Table~\ref{tab:6}), on which the Chinese long messages encode and recover through the token stream---1016 bits over 38 windows with 551 edits, and 704 bits over 25 windows with 277 edits. The cost is the mixed-script trace this paper already concedes.
+
+\subsection{RQ5: comparison with the alternative carriers}\label{rq5-comparison}
+% ==================== 扩展评估（副本新增草稿） ====================
+
+The distributional carrier trades capacity for its properties, and the trade has to be measured against the classic alternative rather than asserted. Table~\ref{tab:8} compares the scheme with per-slot synonym substitution on the controlled corpus, under the same synonym resource (group size 4), the same frame protocol (36-bit overhead) and the same detectors, each configured at a working point that delivers the message. The classic scheme puts 386.2 bits into one document with no channel noise; the distributional carrier delivers one bit per document, so a six-character message costs 420 documents, with five-fold redundancy against channel noise. Each scheme has a statistic that finds it: the synonym-concentration statistic separates the classic scheme with an AUC of 0.651 against 0.346, while the centroid distance separates this scheme with an AUC of 0.202 against 0.401---because the aggregate channel's codewords sit near the centroid by design, its stego output is measurably \emph{closer} to the centroid than natural text. Under attack the two fail in opposite directions: deleting 20\% of the words destroys the slot-aligned baseline (recovery 0.000) while the distributional carrier keeps 0.550, whereas truncation, insertion and document loss hurt the other way round. The recovery rows are measured on the controlled corpus at the one-bit-per-document working point, where the aggregate channel without any attack already recovers only 0.500 of the messages---the residual bit errors of the noisy aggregate decode survive the five-fold majority vote---whereas the real-text equivalence channel of Tables~\ref{tab:5} and~\ref{tab:7} recovers every message, because there the bits ride on discrete slots rather than on a distributional shift. The last row is a boundary, not a comparison: free re-theming redraws every slot from a key-independent draw, and both schemes' frames fail (0.000), so it marks a shared failure mode rather than a difference between the schemes. The honest summary is that this scheme is preferable only when three conditions hold together---single-document undetectability, word-level noise, and very short messages---otherwise the classic scheme wins on capacity and delivery.
+
+\begin{table*}[!ht]
+\centering
+\caption{The distributional carrier against per-slot synonym substitution (same resource, frame and detectors, controlled corpus)}\label{tab:8}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.56}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.22}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.22}}@{}}
+\toprule
+measure & this scheme & slot substitution \\
+\midrule
+bits per document & 1 & 386.2 \\
+documents per message & 420 & 1 \\
+word-change fraction & 0.201 & 0.080 \\
+centroid distance (AUC) & 0.202 & 0.401 \\
+word log-likelihood (AUC) & 0.470 & 0.488 \\
+synonym concentration (AUC) & 0.346 & 0.651 \\
+recovery: no attack & 0.500 & 1.000 \\
+recovery: delete 20\% words & 0.550 & 0.000 \\
+recovery: truncate first 50\% & 0.300 & 1.000 \\
+recovery: insert 20\% re-weighted words & 0.250 & 1.000 \\
+recovery: drop 30\% of documents & 0.500 & 0.667 \\
+recovery: free synonym re-theming & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The real-text numbers of Table~\ref{tab:5} come from two books; to check that they are not an artifact of those two carriers, the short and long payloads were re-run over thirty further public-domain English works taken from a local ZIM collection, stratified by length from 20,000 to 990,000 words. The short message recovers on all 30 works, at a median 19.0 bits per thousand words; the long message recovers on all 23 works with enough slots, at a median 20.4 bits per thousand words, and seven works are too short for the long payload. The two-book figures of Table~\ref{tab:5} sit at the upper end of this range, as expected, since both are long books with rich synonym inventories.
+
+Equivalence substitution should not disturb local syntax, and the detection suite of Table~\ref{tab:9} confirms that it does not. An n-gram model (3-gram, Laplace-smoothed, trained on each carrier) and two neural models---an 82M-parameter distilgpt2 and a 4B multilingual Spark-X2.6-4B under Q4 quantization---all score the same twenty-two cover/stego pairs, and the shift is at most a few per cent in every language, in a direction the edits predict: modernizing replacements such as the German orthography pairs move the stego text toward the model's training distribution and \emph{lower} the perplexity, while script-mixing replacements raise it. This is the expected outcome for a channel that swaps word forms and never touches word order; it also means every statistic tried here is blind, and the perceptible trace remains the style mixture this paper concedes.
+
+\begin{table*}[!ht]
+\centering
+\caption{The detection suite on real text (per-language means)}\label{tab:9}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.14}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.28}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.28}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.30}}@{}}
+\toprule
+lang & n-gram \(\Delta\) (\%) & distilgpt2 ratio & Spark-4B ratio \\
+\midrule
+EN & -0.8587 & 1.0295 & 1.0053 \\
+ZH & -0.4154 & 1.0026 & 1.0716 \\
+JA & -1.9535 & 1.0552 & 0.9801 \\
+RU & -0.5091 & 1.0076 & 0.9521 \\
+DE & -0.2107 & 0.9994 & 0.9277 \\
+FR & -0.1394 & 1.0144 & 1.0264 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{n-gram} is the mean log-likelihood shift per token in per cent, a negative value meaning the stego text is less likely under the model; the two \emph{ratio} columns are stego over cover perplexity, means over three or four cases per language. A ratio below one means the stego text is \emph{less} perplexing than the cover. Perplexity measures fluency, not steganalysis; the trained cover-versus-stego classifier that replaces them is in Table~\ref{tab:12}.
+
+The fluency suite measures how much the edits move the text, not whether a detector can see them, so a trained steganalysis answers the latter question. We trained a window-level cover-versus-stego classifier---word 1--3-gram TF-IDF features with an L2-regularised logistic regression, five-fold cross-validation grouped by document---on the same real-text instances. On the edited regions, the region a warden would inspect, the classifier separates cover from stego in every language: on the edited region it reaches accuracy 0.59--1.00 and a true-positive rate of 0.01--1.00 at a 1 per cent false-alarm rate, with the German and Japanese carriers, whose edits change character and kana forms wholesale, the easiest and the Chinese extended-class edits the hardest (Table~\ref{tab:12}). The shallow statistics of Table~\ref{tab:9} are blind to exactly the edits the trained classifier finds. A whole-document evaluation is depressed by unedited windows that are string-identical between cover and stego and are memorised as cover, so the edited-region evaluation is the headline number; on the controlled aggregate channel the same classifier also beats the hand-designed centroid statistic on the same windows, 0.111 against 0.059 in deviation, although at a 1 per cent false-alarm operating point both are weak (true-positive rate 0.02), which is the honest picture of a distributional signal sitting near the noise floor.
+
+\begin{table}[!ht]
+\centering
+\caption{Trained window-level steganalysis (word 1--3-gram TF-IDF, L2 logistic regression, 5-fold grouped cross-validation; scores oriented by the out-of-fold AUC). \emph{dev} is $\max(\mathrm{AUC},\,1-\mathrm{AUC})$ from the 0.5 chance level; the real-text rows use the edited-region evaluation and the controlled rows all 200 windows; the centroid row is the hand-designed statistic on the same windows.}\label{tab:12}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.46}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.18}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.18}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.18}}@{}}
+\toprule
+setting & dev & acc & TPR@1\% \\
+\midrule
+controlled aggregate, centroid statistic & 0.059 & --- & --- \\
+controlled aggregate, trained classifier & 0.111 & 0.580 & 0.020 \\
+real text EN, edited region & 0.493 & 0.943 & 0.893 \\
+real text ZH, edited region & 0.128 & 0.586 & 0.010 \\
+real text JA, edited region & 0.980 & 0.902 & 0.824 \\
+real text RU, edited region & 0.500 & 1.000 & 1.000 \\
+real text DE, edited region & 0.969 & 0.873 & 0.765 \\
+real text FR, edited region & 0.384 & 0.771 & 0.497 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Against the generative family the comparison runs the other way. A keyed-sampling baseline on the same hardware class---a key-derived vocabulary split, one bit per sampled token, the receiver reading the bit back from the half each token falls into---delivers 1015 bits into a single generated document of about 650 words with zero bit errors, some forty times the capacity of the windowed carrier. What it gives up is the carrier itself: the generated text is machine text, and the multilingual model scores it at 37--106 perplexity against 11.7 for the natural English cover, three to nine times more surprising---a footprint an AI-text detector is built to find. Table~\ref{tab:10} lists the measurements.
+
+\begin{table}[!ht]
+\centering
+\caption{Keyed-sampling generative baseline: cross-model perplexity (Spark-X2.6-4B)}\label{tab:10}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.62}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.38}}@{}}
+\toprule
+text & Spark perplexity \\
+\midrule
+generated document 1 & 57.95 \\
+generated document 2 & 68.39 \\
+generated document 3 & 48.38 \\
+generated document 4 & 106.31 \\
+generated document 5 & 37.07 \\
+natural English cover & 11.70 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Five keyed documents of 1015 tokens each (about 650 words), one bit per token, zero bit errors; the natural cover is the English window of the earlier tables. The generated texts are three to nine times more perplexing to the scoring model than the natural cover.
+
+The displacement story itself also holds on real text. With a topic model frozen on a reference corpus separate from each carrier---eight English and six Chinese ZIM works for the first two languages, and the paired public-domain books for the rest---the equivalence edits move a 500-token window's topic distribution by at most fifteen per cent of the window's natural radius, and usually far less (Table~\ref{tab:11}). The distributional signal is therefore buried under the noise floor of the carrier itself, in every language tested; what remains perceptible is not the distribution but the style mixture this paper already concedes.
+
+\begin{table*}[!ht]
+\centering
+\caption{Real-text distributional displacement against the natural radius (frozen reference topic model, 500-token windows)}\label{tab:11}
+\footnotesize
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.14}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.28}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.28}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.30}}@{}}
+\toprule
+lang & natural radius & displacement & displacement / radius \\
+\midrule
+EN & 0.0017 & 0.0001 & 0.0423 \\
+ZH & 0.0020 & 0.0003 & 0.1419 \\
+JA & 0.0011 & 0.0002 & 0.1503 \\
+RU & 0.0040 & 0.0001 & 0.0180 \\
+DE & 0.0010 & 0.0000 & 0.0042 \\
+FR & 0.0014 & 0.0000 & 0.0077 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{radius} is the mean Jensen--Shannon divergence (log2) from a 500-token window to the corpus centroid; \emph{displacement} is the mean divergence between the cover and the stego window over the edited spans. A ratio below one means the edit-induced shift is below the carrier's own window-to-window fluctuation; the DE and FR entries rest on divergences of order \(10^{-5}\), so their ratios should be read as upper estimates rather than precise fractions.
+
+\section{Discussion}\label{discussion}
+
+Capacity is low and delivery expensive: a two-thousand-word document holds short instructions, status flags and key-rotation numbers, and nothing longer. The setting it fits is correspondingly narrow. The text should be reproduced, excerpted, machine-translated or OCR'd rather than polished by a human; the receiver should have to give an auditable verdict on whether a message exists; and a single document should be able to pass a statistical check.
+
+Equivalence substitution shifts register: British spellings turn American, three becomes 3, a classical particle takes another accepted form. Statistically this is almost invisible, but a style-consistency check will notice the mixture. Our position is to hand over that trace together with its measurement, rather than claim undetectability. Where stealth comes first, keeping only the synonym classes removes it and leaves less than two thirds of the capacity.
+
+No human reader study is run; the perceptibility claim is bounded by measurements instead. Word order, syntax, punctuation and capitalisation are untouched by construction, and every edit is released with its context, so a reader who diffs the two texts sees the whole trace. A reader who sees only the stego text is bounded by what a targeted classifier can see: the trained n-gram detector of Table~\ref{tab:12} separates edited regions with true-positive rates of 0.01--1.00 at a 1 per cent false-alarm rate, while the fluency statistics of Table~\ref{tab:9} move by a few per cent. We therefore claim statistical near-invisibility under the tested statistics and machine-perceptibility only by a targeted classifier, and concede the style mixture rather than the word imperceptible.
+
+The corpora are mostly controlled-synthetic; real text validates only the synchronization and equivalence channels, while the aggregate channel needs a synonym resource and has not been tried on real corpora. Chinese decoding requires sender and receiver to segment identically, which is why the encoder emits the token stream alongside the text. The order channel is unusable on real text and serves only as a capacity ceiling. The detection suite of Table~\ref{tab:9} is blind to the equivalence edits, and the trained classifier of Table~\ref{tab:12} is itself a shallow n-gram model; larger neural steganalysis remains untested, which is the shared risk of all permutation-type channels. Multiple senders on one channel, and adversaries that actively correct the distribution against this scheme, are not modelled at all. The security analysis is bounded rather than complete: Theorems~\ref{thm:fa} and~\ref{thm:tv} give a false-alarm bound and a total-variation advantage bound for histogram tests, but a Cachin-style \(\varepsilon\)-security proof against all statistics remains open, and the active-warden treatment is qualitative.
+
+\section{Conclusion}\label{conclusion}
+
+The core work of this paper is to make equivalence substitution an auditable covert channel: a meaning-preserving deployment mode that leaves real sentences readable, a private synchronization-and-decision rule that computes the false-alarm rate, and a windowed topic-distribution analysis that sizes the channel and shows where its distributional signal ends. Each of the three parts is ordinary on its own; together they form a complete link.
+
+One substitution moves the distribution by at most \(D_\varphi/N\); on the controlled corpora about \(0.39L\) positions are replaceable and the displacement is essentially independent of window length, while on real text the slot rate of Table~\ref{tab:6} applies and the displacement shrinks accordingly. Reliable decoding requires the code distance to exceed four times the natural spread, and the two together hold the reliable regime to 1--2 bits per window on the controlled corpora. Windowing turns one position per document into dozens, so a 2000-word document carries 24--50 bits, as much as hundreds of documents used to.
+
+Three-word markers give word-level synchronization, sixteen variants stretch the period sixteen-fold, and a lost passage costs only that passage; the synchronization string, the length field and the CRC hold the probability of emitting a wrong message to the order of \(2^{-c}\), and an unreadable payload is reported as unreadable. This matters more than a few extra bits, because covert communication fears mistaking noise for a message above all.
+
+Real text cannot be reordered, so only the word form changes, with word order, syntax, punctuation and capitalisation untouched; Chinese is held to one character for one character and English uses eighty-four pairs, capacity falls to some seventeen bits per thousand characters, and what it buys is text that still reads.
+
+What can be done next is to evaluate the aggregate channel on real corpora, to bring structural rewriting such as clause reordering and synonymous constructions into the interchangeable classes, and to model the distribution-correcting adversary so that a capacity bound under active opposition can be stated. The distribution is worth keeping as a carrier dimension.
+
+Steganographic channels are dual-use: the same machinery that rotates a key hides an exfiltration beacon. The capacity reported here is too low for bulk exfiltration, and the limitations above---the style traces, the unmeasured detectors, the absence of an active-adversary bound---apply equally to the defensive and the offensive reading of the scheme.
+
+\begin{thebibliography}{99}
+
+\bibitem{ref1} Bihani G, Rayz J. On information hiding in natural language systems. In: \emph{Proceedings of the International FLAIRS Conference}, 2022. DOI: 10.32473/flairs.v35i.130602.
+
+\bibitem{ref2} Sadié K, Metcheka L, Ndoundam R. Two high capacity text steganography schemes based on color coding. arXiv:2004.00948, 2020.
+
+\bibitem{ref3} Kabetta H, Dwiandiyanta B Y, Suyoto. Information hiding in CSS: a secure scheme text-steganography using public key cryptosystem. arXiv:1201.1968, 2012.
+
+\bibitem{ref4} Moraldo H H. An approach for text steganography based on Markov chains. arXiv:1409.0915, 2014.
+
+\bibitem{ref5} Nechta I, Fionov A. Applying statistical methods to text steganography. arXiv:1110.2654, 2011.
+
+\bibitem{ref6} Ziegler Z M, Deng Y, Rush A M. Neural linguistic steganography. arXiv:1909.01496, 2019.
+
+\bibitem{ref7} Ueoka J, Murawaki Y, Kurohashi S. Frustratingly easy edit-based linguistic steganography with a masked language model. In: \emph{Proceedings of NAACL}, 2021. DOI: 10.18653/v1/2021.naacl-main.433.
+
+\bibitem{ref8} Wu J, Wu Z, Xue Y, Wen J. Generative text steganography with large language model. In: \emph{Proceedings of ACM Multimedia}, 2024. DOI: 10.1145/3664647.3680562. arXiv:2404.10229.
+
+\bibitem{ref9} Bai F, Yang K, Pang H, Huang K. Shifting-merging: secure, high-capacity and efficient steganography via large language models. arXiv:2501.00786, 2025.
+
+\bibitem{ref10} Bai F, Yang K, Pang H, Huang K. Semantic steganography: a framework for robust and high-capacity information hiding using large language models. arXiv:2412.11043, 2024.
+
+\bibitem{ref11} Zhou X, May C. Conceptual steganography. arXiv:2605.26537, 2026.
+
+\bibitem{ref12} Yan Z, Murawaki Y. Addressing tokenization inconsistency in steganography and watermarking based on large language models. arXiv:2508.20718, 2025.
+
+\bibitem{ref13} Wu J, Wang Y. Defining cost function of steganography with large language models. arXiv:2512.09769, 2025.
+
+\bibitem{ref14} Chen K, Zhou H, Zhao Z, Chen K. Distribution-preserving steganography based on text-to-speech generative models. arXiv:1811.03732, 2018.
+
+\bibitem{ref15} Chen K, Zhou H, Wang Y. Cover reproducible steganography via deep generative models. arXiv:2210.14632, 2022.
+
+\bibitem{ref16} Hou A B, Zhang Y, He T. SemStamp: a semantic watermark with paraphrastic robustness for text generation. arXiv:2310.03991, 2023.
+
+\bibitem{ref17} Hou A B, Zhang Y, Wang Y. k-SemStamp: a clustering-based semantic watermark for detection of machine-generated text. arXiv:2402.11399, 2024.
+
+\bibitem{ref18} Diaa D, Petit A, Kerschbaum F. Semantic watermarking with order-robust detection over sub-sentence units. arXiv:2608.27666, 2026.
+
+\bibitem{ref19} Nemecek J, Jiang Y, Ayday E. Topic-based watermarks for large language models. arXiv:2404.02138, 2024.
+
+\bibitem{ref20} Nemecek J, Jiang Y, Ayday E. The feasibility of topic-based watermarking on academic peer reviews. arXiv:2505.21636, 2025.
+
+\bibitem{ref21} Cachin C. An information-theoretic model for steganography. \emph{Information and Computation}, 2004, 192(2): 41--56. DOI: 10.1016/j.ic.2004.02.003.
+
+\bibitem{ref22} Li X, Ruan Z, Wang D, Long M. A statistical framework of watermarks for LLMs: pivot, detection efficiency and optimal rules. arXiv:2404.01245, 2024.
+
+\bibitem{ref23} Qi S, Zhao Y, Yao X, Wu J. STEAD: robust provably secure linguistic steganography with diffusion language model. arXiv:2601.14778, 2026.
+
+\bibitem{ref24} Fernandez P, Souček T, Jovanović A, et al.~Geometric image synchronization with deep watermarking. arXiv:2509.15208, 2025.
+
+\bibitem{ref25} Zhao K, Ling H, Xie C, et al.~SSyncOA: self-synchronizing object-aligned watermarking to resist cropping-paste attacks. arXiv:2405.03458, 2024.
+
+\bibitem{ref26} Guo J, Zhang X, Luo Y, et al.~Practical deep dispersed watermarking with synchronization and fusion. arXiv:2310.14532, 2023.
+
+\bibitem{ref27} Hirobe A, Kasai K. Recursively extended permutation codes under Chebyshev distance. arXiv:2412.04148, 2024.
+
+\bibitem{ref28} Kapetanovic Z, Talla V, Parks A, et al.~Wireless quantization index modulation: enabling communication through existing signals. arXiv:1804.09336, 2018.
+
+\bibitem{ref29} Lin Y, Qin S, Lyu S. Lattice-based minimum-distortion data hiding. arXiv:2105.13096, 2021.
+
+\bibitem{ref30} Provos N, Honeyman P. Hide and seek: an introduction to steganography. \emph{IEEE Security \& Privacy}, 2003, 1(3): 32--44.
+
+\bibitem{ref31} Petitcolas F A P, Anderson R J, Kuhn M G. Information hiding---a survey. \emph{Proceedings of the IEEE}, 1999, 87(7): 1062--1078.
+
+\bibitem{ref32} Chang C-Y, Clark S. Practical linguistic steganography using contextual synonym substitution and a novel vertex coding method. \emph{Computational Linguistics}, 2014, 40(2): 403--448.
+
+\bibitem{ref33} Chapman M, Davida G. Hiding the hidden: a software system for concealing ciphertext as innocuous text. In: \emph{Proceedings of the First International Conference on Information and Communication Security (ICICS)}, 1997: 335--345.
+
+\end{thebibliography}
+
+\appendix
+\section{Implementation and reproduction}\label{appendix-implementation-and-reproduction}
+
+The main code is \texttt{code/tds\_codec.py}, with a command-line shell in \texttt{code/cli.py}. Encoding, decoding, self-test, result export, figure drawing and verification each take one command:
+
+\begin{verbatim}
+python code/cli.py selftest
+python code/cli.py export
+python code/cli.py verify
+\end{verbatim}
+
+\emph{selftest} re-runs the six instances of Table~\ref{tab:5}, \emph{export} rebuilds the result tables and figures, and \emph{verify} re-runs the E1--E20 studies and checks the hashes of the 35 result files. The experiment scripts live in \texttt{prototype/}, all with fixed seeds; the trained-detector study behind Table~\ref{tab:12} is \texttt{run\_detector\_study.py}, which writes its own result files. Two independent runs produce byte-identical result files, every number in the twelve tables of this paper traces back through \texttt{python\ code/cli.py\ check} to the experiment output it came from, a 60-check audit (\texttt{audit\_multilingual\_study.py}) re-runs the real-text cases and verifies corpus hashes, and an independent implementation of the codec cross-checks the original one. The corpora are public-domain and identified by SHA-256; the neural-language-model checks pin the model revision, the runtime versions and the inference device. An open repository containing the code, the corpora and the result files is available at \url{https://github.com/xichan516/equiv-stego-repro}.
+
+\end{document}

@@ -11,7 +11,7 @@ auditable decision rule (major-revision version, Computers & Security).
 | `prototype/` | experiment scripts (fixed seeds), `tds/` library, `results/` (35 result files: every table number in the paper traces back here) |
 | `corpus/`, `corpus_ja_ru/`, `corpus_zim_defr/` | public-domain corpora (EPUB, JA/RU books, DE/FR ZIM snapshots) |
 | `neural_lm/` | neural-LM and generative-baseline studies (E28/E29) |
-| `paper_multilingual_draft/en/paper.tex` | single-column manuscript traced by `cli.py check` |
+| `paper/en/paper.tex` | submitted manuscript source (elsarticle, 12 tables), traced by `cli.py check` |
 
 ## Setup
 
@@ -26,7 +26,7 @@ python code/cli.py selftest   # six real-text instances of Table 5
 python code/cli.py export     # rebuild result tables and figures
 python code/cli.py verify     # re-run E1-E20 and check result-file hashes
 python code/cli.py check      # trace every table number to its experiment output
-python prototype/run_detector_study.py   # trained steganalysis (Table 12)
+python prototype/run_detector_study.py   # trained steganalysis (E31, Table 10 of the manuscript)
 python prototype/audit_multilingual_study.py
 ```
 
@@ -59,5 +59,8 @@ sha256 = b17e9059b01048ab1c9a056fe614b6dcecd84037344675c10e3448add0895a5b
 
 ## Notes
 
-Anonymized: no user-specific paths, no personal model-cache references;
-all scripts locate the repository root from their own file path.
+Packaging: no absolute local paths and no personal model-cache references;
+all scripts locate the repository root from their own file path. The
+manuscript source under `paper/en/` and the repository are public, matching
+the single-anonymized review of Computers & Security; the author list is
+retained in `paper/en/paper.tex`.
