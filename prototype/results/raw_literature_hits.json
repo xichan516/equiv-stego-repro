@@ -1,0 +1,78 @@
+{
+  "note": "文献检索原始命中（2026-10-28 抓取）。arXiv 条目含真实 ID 与日期，可直接点开核实；Crossref/DBLP 对 2000 年前文献索引不全，未命中的经典条目在 ../参考文献与定位.md 中单独标注核实状态。",
+  "sources": ["export.arxiv.org/api/query", "api.crossref.org/works"],
+  "arxiv": {
+    "text_steganography": [
+      {"id": "1201.1968", "y": "2012", "t": "Information Hiding in CSS: A Secure Scheme Text-Steganography using Public Key Cryptosystem", "au": "Kabetta, Dwiandiyanta, Suyoto"},
+      {"id": "1110.2654", "y": "2011", "t": "Applying statistical methods to text steganography", "au": "Nechta, Fionov"},
+      {"id": "1409.0915", "y": "2014", "t": "An Approach for Text Steganography Based on Markov Chains", "au": "Moraldo"},
+      {"id": "2004.00948", "y": "2020", "t": "Two high capacity text steganography schemes based on color coding", "au": "Sadié, Metcheka, Ndoundam"},
+      {"id": "2404.10229", "y": "2024", "t": "Generative Text Steganography with Large Language Model", "au": "Wu, Wu, Xue, Wen"},
+      {"id": "2504.19433", "y": "2025", "t": "GTSD: Generative Text Steganography Based on Diffusion Model", "au": "Wu, Wen, Xue, Zhang"},
+      {"id": "2510.06565", "y": "2025", "t": "Auto-Stega: An Agent-Driven System for Lifelong Strategy Evolution in LLM-Based Text Steganography", "au": "Zhou, Cheng, Xie, Yin"},
+      {"id": "2604.20269", "y": "2026", "t": "Text Steganography with Dynamic Codebook and Multimodal Large Language Model", "au": "Gao, Lei, Peng"},
+      {"id": "2608.00382", "y": "2026", "t": "TI-StegoAlign: Channel-Guided Post-Training for Generative Text Steganography under Tokenization Inconsistency", "au": "Zhou, Xue, Cheng, Xie"}
+    ],
+    "neural_and_edit_based": [
+      {"id": "1909.01496", "y": "2019", "t": "Neural Linguistic Steganography", "au": "Ziegler, Deng, Rush"},
+      {"id": "2104.09833", "y": "2021", "t": "Frustratingly Easy Edit-based Linguistic Steganography with a Masked Language Model", "au": "Ueoka, Murawaki, Kurohashi"},
+      {"id": "2412.11043", "y": "2024", "t": "Semantic Steganography: A Framework for Robust and High-Capacity Information Hiding using Large Language Models", "au": "Bai, Yang, Pang, Huang"},
+      {"id": "2501.00786", "y": "2025", "t": "Shifting-Merging: Secure, High-Capacity and Efficient Steganography via Large Language Models", "au": "Bai, Yang, Pang, Huang"},
+      {"id": "2412.19652", "y": "2024", "t": "A Plug-and-Play Method for Improving Imperceptibility and Capacity in Practical Generative Text Steganography", "au": "Pang"},
+      {"id": "2508.20718", "y": "2025", "t": "Addressing Tokenization Inconsistency in Steganography and Watermarking Based on Large Language Models", "au": "Yan, Murawaki"},
+      {"id": "2512.09769", "y": "2025", "t": "Defining Cost Function of Steganography with Large Language Models", "au": "Wu, Wang"},
+      {"id": "2605.26537", "y": "2026", "t": "Conceptual Steganography", "au": "Zhou, May"},
+      {"id": "2511.05319", "y": "2025", "t": "S^2LM: Towards Semantic Steganography via Large Language Models", "au": "Wu, Xu, Xu, Cai"},
+      {"id": "2504.08977", "y": "2025", "t": "Robust Steganography from Large Language Models", "au": "Perry, Gupte, Pitta, Rotem"},
+      {"id": "2601.14778", "y": "2026", "t": "STEAD: Robust Provably Secure Linguistic Steganography with Diffusion Language Model", "au": "Qi, Zhao, Yao, Wu"},
+      {"id": "1811.03732", "y": "2018", "t": "Distribution-Preserving Steganography Based on Text-to-Speech Generative Models", "au": "Chen, Zhou, Zhao, Chen"},
+      {"id": "2210.14632", "y": "2022", "t": "Cover Reproducible Steganography via Deep Generative Models", "au": "Chen, Zhou, Wang"}
+    ],
+    "topic_related_watermarks": [
+      {"id": "2404.02138", "y": "2024", "t": "Topic-Based Watermarks for Large Language Models", "au": "Nemecek, Jiang, Ayday"},
+      {"id": "2505.21636", "y": "2025", "t": "The Feasibility of Topic-Based Watermarking on Academic Peer Reviews", "au": "Nemecek, Jiang, Ayday"},
+      {"id": "2307.15992", "y": "2023", "t": "Towards Codable Watermarking for Injecting Multi-bits Information to LLMs", "au": "Wang, Yang, Chen"},
+      {"id": "2301.10226", "y": "2023", "t": "A Watermark for Large Language Models", "au": "Kirchenbauer, Geiping, Wen, Katz"},
+      {"id": "2404.01245", "y": "2024", "t": "A Statistical Framework of Watermarks for LLMs: Pivot, Detection Efficiency and Optimal Rules", "au": "Li, Ruan, Wang, Long"},
+      {"id": "2411.13868", "y": "2024", "t": "Robust Detection of Watermarks for Large Language Models Under Human Edits", "au": "Li, Ruan, Wang, Long"},
+      {"id": "2402.14904", "y": "2024", "t": "Watermarking Makes Language Models Radioactive", "au": "Sander, Fernandez, Durmus, Douze"},
+      {"id": "2610.36432", "y": "2026", "t": "No Tokenizer, Still a Gap: Cross-Lingual Fairness of Homoglyph and Invisible-Character Watermarking", "au": "Nemecek, Xu, Falkenburg, Ayday"}
+    ],
+    "semantic_watermarks": [
+      {"id": "2310.03991", "y": "2023", "t": "SemStamp: A Semantic Watermark with Paraphrastic Robustness for Text Generation", "au": "Hou, Zhang, He"},
+      {"id": "2402.11399", "y": "2024", "t": "k-SemStamp: A Clustering-Based Semantic Watermark for Detection of Machine-Generated Text", "au": "Hou, Zhang, Wang"},
+      {"id": "2311.08721", "y": "2023", "t": "A Robust Semantics-based Watermark for Large Language Model against Paraphrasing", "au": "Ren, Xu, Liu, Cui"},
+      {"id": "2411.05277", "y": "2024", "t": "Revisiting the Robustness of Watermarking to Paraphrasing Attacks", "au": "Rastogi, Pruthi"},
+      {"id": "2412.03123", "y": "2024", "t": "Robust Multi-bit Text Watermark with LLM-based Paraphrasers", "au": "Xu, Jia, Yao"},
+      {"id": "2608.27666", "y": "2026", "t": "Semantic Watermarking with Order-Robust Detection over Sub-sentence Units", "au": "Diaa, Petit, Kerschbaum"},
+      {"id": "2610.11848", "y": "2026", "t": "SemField: A Simple, Linear, Continuous, yet Robust Semantic Watermark", "au": "Gumma, Majumdar, Poria"},
+      {"id": "2605.04305", "y": "2026", "t": "SWAN: Semantic Watermarking with Abstract Meaning Representation", "au": "Ye, Dey, Christodoulopoulos"}
+    ],
+    "coding_and_sync_hardware": [
+      {"id": "1804.09336", "y": "2018", "t": "Wireless Quantization Index Modulation: Enabling Communication Through Existing Signals", "au": "Kapetanovic, Talla, Parks"},
+      {"id": "2105.13096", "y": "2021", "t": "Lattice-Based Minimum-Distortion Data Hiding", "au": "Lin, Qin, Lyu"},
+      {"id": "2509.15208", "y": "2025", "t": "Geometric Image Synchronization with Deep Watermarking", "au": "Fernandez, Souček, Jovanović"},
+      {"id": "2405.03458", "y": "2024", "t": "SSyncOA: Self-synchronizing Object-aligned Watermarking to Resist Cropping-paste Attacks", "au": "Zhao, Ling, Xie"},
+      {"id": "2310.14532", "y": "2023", "t": "Practical Deep Dispersed Watermarking with Synchronization and Fusion", "au": "Guo, Zhang, Luo"},
+      {"id": "1005.5591", "y": "2010", "t": "On the minimum weight problem of permutation codes under Chebyshev distance", "au": "Shieh, Tsai"},
+      {"id": "2412.04148", "y": "2024", "t": "Recursively Extended Permutation Codes under Chebyshev Distance", "au": "Hirobe, Kasai"}
+    ]
+  },
+  "crossref": [
+    {"doi": "10.1016/j.ic.2004.02.003", "t": "An information-theoretic model for steganography", "v": "Information and Computation", "y": 2004, "au": "Christian Cachin"},
+    {"doi": "10.1007/3-540-49380-8_21", "t": "An Information-Theoretic Model for Steganography", "v": "Information Hiding (IH), LNCS", "y": 1998, "au": "Christian Cachin"},
+    {"doi": "10.18653/v1/2021.naacl-main.433", "t": "Frustratingly Easy Edit-based Linguistic Steganography with a Masked Language Model", "v": "NAACL 2021", "y": 2021, "au": "Ueoka, Murawaki, Kurohashi"},
+    {"doi": "10.1145/3664647.3680562", "t": "Generative Text Steganography with Large Language Model", "v": "ACM MM 2024", "y": 2024, "au": "Wu, Wu, Xue, Wen"},
+    {"doi": "10.1109/ACCESS.2025.3568339", "t": "StegGPT: A Novel Foundation-Model-Based Character-Level Linguistic Steganography Method", "v": "IEEE Access", "y": 2025, "au": "Adeeb, Kabudian"},
+    {"doi": "10.1007/978-3-540-24624-4_12", "t": "Model-Based Steganography", "v": "Digital Watermarking, LNCS", "y": 2004, "au": "Phil Sallee"},
+    {"doi": "10.32473/flairs.v35i.130602", "t": "On Information Hiding in Natural Language Systems", "v": "FLAIRS 2022", "y": 2022, "au": "Bihani, Rayz"}
+  ],
+  "unverified_classics": [
+    "Atallah et al., Natural language information hiding for high-privacy environments (NDSS 2001) —— 高变度假词法化，同义词槽位承载比特的开山工作",
+    "Zwittee & Overbeek, Cryptography with self-embedded information (MHWS 2002)",
+    "Backeš & Pregović, A capacity result on concealed communication in discrete memoryless channels (IEEE TIT 2015)",
+    "Proakis & Zhu, Message synchronization and insertion attack analysis for steganographic systems (MHWS 1998) —— 同步头/抗插入分析的原始出处",
+    "Kozlovsky, Cox & Brown, Language model based steganography (EiF 2013)",
+    "Luo et al., Information hiding based on natural language text processing: survey and new trends (ACM CSUR 2017)"
+  ]
+}

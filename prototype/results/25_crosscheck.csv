@@ -1,0 +1,4 @@
+﻿case,data_equal,stats_equal,text_equal,independent_decode,original_decode,i_encode_o_decode,o_encode_i_decode
+en_LONG,True,True,True,True,True,True,True
+en_SHORT,True,True,True,True,True,True,True
+zh_LONG_EXT,True,True,True,True,True,True,True

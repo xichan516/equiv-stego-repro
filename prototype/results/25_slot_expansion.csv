@@ -1,0 +1,7 @@
+﻿variant,slots,max_payload_bits,max_payload_bytes,message,bits,status,span,windows,edits,token_decode,text_decode
+base,307,275,34,short_zh,264,ok,65452,109,137,ok,bad-length
+base,307,275,34,long_en,704,insufficient_slots,0,0,0,skip,skip
+base,307,275,34,long_zh,1016,insufficient_slots,0,0,0,skip,skip
+extended,4205,4173,521,short_zh,264,ok,4220,9,135,ok,bad-length
+extended,4205,4173,521,long_en,704,ok,12181,25,277,ok,short-payload
+extended,4205,4173,521,long_zh,1016,ok,18890,38,551,ok,bad-length

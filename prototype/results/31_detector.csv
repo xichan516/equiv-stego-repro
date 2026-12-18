@@ -1,0 +1,9 @@
+part,lang,n_windows,auc_edited,auc_all
+controlled,-,200,0.3886,0.3886
+controlled_shallow,-,200,0.4412,
+real,de,217,0.0313,0.6997
+real,en,122,0.9926,0.9998
+real,fr,328,0.8836,1.0000
+real,ja,51,0.0202,0.9807
+real,ru,70,1.0000,0.6825
+real,zh,192,0.6276,0.1472

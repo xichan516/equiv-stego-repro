@@ -1,0 +1,4 @@
+﻿case,span,cover_mixed,stego_mixed,threshold,false_positive_rate,stego_detected,edits
+en_LONG,22424,10,26,15,0.05,True,341
+en_SHORT,5981,5,20,9,0.02,True,101
+zh_LONG_EXT,18890,5,21,6,0.0,True,551
