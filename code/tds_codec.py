@@ -833,7 +833,11 @@ def verify_all(out=None, check=False):
     for s in scripts:
         r = _sub.run([os.sys.executable, s], cwd=proto, capture_output=True)
         if r.returncode:
-            print(f"FAILED {s}\n{r.stderr.decode()[-800:]}")
+            try:
+                err = r.stderr.decode("utf-8")
+            except UnicodeDecodeError:
+                err = r.stderr.decode("gbk", errors="replace")
+            print(f"FAILED {s}\n{err[-800:]}")
             return False
     got = {}
     for base, _, fs in os.walk(RES):
