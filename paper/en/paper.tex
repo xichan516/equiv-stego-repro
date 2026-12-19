@@ -30,8 +30,8 @@
 \affiliation[1]{organization={Jilin International Studies University},
             addressline={},
             city={Changchun},
-            postcode={},
-            state={},
+            postcode={130000},
+            state={Jilin},
             country={China}}
 \cortext[cor1]{Corresponding author.}
 \begin{abstract}
@@ -56,7 +56,7 @@ Text is one of the most common carriers for information hiding, but it offers fa
 
 Letter-level methods bind capacity and trace to the same place, so the more that can be changed the more there is to see; distribution-level methods can separate the two, because the edit lands on a statistic, and a statistic is a property of the whole passage that points at no single character. Hence the question this paper answers: can a meaning-preserving substitution channel, sized by a distributional capacity analysis and adjudicated by a private decision rule, run end to end on real text and be audited at every edit?
 
-Where capacity comes from depends on how it is counted. Counted as entropy per choice, a 400-word document with forty per cent of its positions editable holds hundreds of bits; counted as an aggregate, how much it holds depends on how far the aggregate can be pushed and whether, once pushed, it stays separable from natural fluctuation. These are two resources: capacity on the letter is free, while capacity in the distribution must be bought with reach and separability.
+Where capacity comes from depends on how it is counted. Counted as entropy per choice, a 400-word document with forty per cent of its positions editable holds hundreds of bits; counted as an aggregate, how much it holds depends on how far the aggregate can be pushed and whether, once pushed, it stays separable from natural fluctuation. These are two distinct resources: letter-level capacity is obtained for free, whereas distribution-level capacity must be paid for in reach and separability.
 
 Deciding whether a message is present is a second difficulty. An aggregate decoder emits bits for any text and has no natural decision point. If the test is whether the decoded result looks like natural language, it holds trivially once the payload is encrypted; if the test is whether the statistics look anomalous, the test is public and can be turned against the scheme. The rule must be independent of the payload, private to the key, and computable.
 
@@ -76,7 +76,9 @@ The second family chooses words at generation time. Markov chains \cite{ref4,ref
 
 The third family places the message in a distribution. Semantic watermarks carve separable regions in sentence-embedding space \cite{ref16,ref17}, with extensions robust to sub-sentence ordering \cite{ref18}; topic watermarks adjust token probabilities by topic group at generation \cite{ref19,ref20}. They already use the distribution as a carrier, but the aim and premises differ: a watermark wants a third-party-verifiable provenance mark, and its detector can be public; covert communication treats the detector as the adversary, and the decision rule must stay with the key holder. The watermark literature also mostly avoids the false-alarm rate and capacity bounds that covert communication must answer.
 
-Besides, a set of tools can be borrowed directly \cite{ref30,ref31}. Cachin's information-theoretic model \cite{ref21} gives the formal definition of secure steganography; the optimal-test framework for watermark detection \cite{ref22} gives the general solution of maximizing detection power at a fixed false-alarm rate; work on cost functions and provable security \cite{ref13,ref23} concerns the same quantity; synchronization and geometric alignment are standard in image watermarking \cite{ref24,ref25,ref26}; minimum-distortion embedding and permutation codes \cite{ref27,ref28,ref29} supply the rigorous language. Linguistic steganography barely performs explicit synchronization, so losing one passage destroys the whole document, a gap left open for long.
+Detection is the other side of the same history. Neural text steganalysis reads the conditional word distribution directly: TS-RNN uses a recurrent network to separate cover from stego text \cite{ref34}, and TS-CNN makes the same cover-versus-stego decision from a semantic-space representation with a convolutional network \cite{ref35}. A distribution-level channel is therefore only as quiet as the statistics such a detector reads.
+
+Besides, a set of tools can be borrowed directly \cite{ref30,ref31}. Cachin's information-theoretic model \cite{ref21} gives the formal definition of secure steganography, the game-based and complexity-theoretic definitions that followed make the adversary efficient and the claim testable \cite{ref36,ref37}, and the black-box bounds of \cite{ref38} quantify what such security costs in channel samples; the optimal-test framework for watermark detection \cite{ref22} gives the general solution of maximizing detection power at a fixed false-alarm rate; work on cost functions and provable security \cite{ref13,ref23} concerns the same quantity; synchronization and geometric alignment are standard in image watermarking \cite{ref24,ref25,ref26}; minimum-distortion embedding and permutation codes \cite{ref27,ref28,ref29} supply the rigorous language. Linguistic steganography barely performs explicit synchronization, so losing one passage destroys the whole document, a gap left open for long.
 
 \section{Method}\label{method}
 
@@ -133,7 +135,7 @@ Let \(x\) be the word-frequency vector of a passage and \(\Phi\) the matrix of t
 
 \[\hat\theta(x)=\frac{\Phi^{\top}x}{\|\Phi^{\top}x\|_1}. \tag{1}\]
 
-\(\hat\theta\) is a probability vector on the simplex of topic proportions, and the position of a window is this single point. The topic profile matrix \(\Phi\) is estimated once by LDA on a reference corpus and then frozen; it is shipped with the key and shared by both ends. The receiver never re-estimates the topic model, because doing so would drown the small window displacement in model jitter.
+\(\hat\theta\) is a probability vector on the simplex of topic proportions, and the position of a window is this single point. The topic profile matrix \(\Phi\) is estimated once by LDA on a reference corpus and then frozen; it is shipped with the key and shared by both ends. The receiver never re-estimates the topic model, because doing so would drown the small window displacement in model jitter. Seed sensitivity was measured on the English reference: re-fitting the reference LDA under three seeds moves the corpus centroid by 0.41--0.49 in Jensen--Shannon distance, far above the window-to-window radius, so the seed choice matters whenever models are compared across independent fits; it does not affect decoding here, because the key ships the fitted profile and both ends use it unchanged, and the reliability condition is evaluated under the same profile.
 
 The sender can rewrite, replacing a word with a synonym of the same concept; can reorder, permuting words inside a window; and holds a key. The receiver knows the key but not how the text was cut. Window lengths are drawn from 200 or 500 words by the key, the \(j\)-th window having length \(L_j\). The adversary sees only the final text and knows every detail of the scheme, but not the key; it cannot modify the text and can only make a statistical decision. Both radii are re-calibrated at the window scale:
 
@@ -179,7 +181,7 @@ If words are deleted independently with probability \(r\), a three-word marker s
 
 Chinese substitution pairs are one character for one character （和/与、把/将、都/均、从/自、如/若）, so that re-segmentation at the receiver stays stable. English uses eighty-four pairs, in three groups: synonyms, spelling variants and numeral styles. The encoder's cost is dominated by the window search, at most eight offsets per window; the decoder needs one nearest-codeword lookup and one inverse permutation per window, both constant.
 
-\emph{Threat model.} The adversary is a passive statistical distinguisher in Cachin's sense: it observes the final text, knows the scheme and the deployment mode but not the key, cannot modify the text, and outputs a binary decision. Against this adversary the paper measures rather than proves: the synchronization string, the length field and the CRC bound the false-alarm rate of the decision rule (5), and the detectors of Tables~\ref{tab:4},~\ref{tab:8} and~\ref{tab:9} quantify how far the stego text drifts from the cover under each statistic. Indistinguishability from natural text in \emph{all} statistics is neither proved nor verified, and an active adversary that edits the text toward its natural distribution is not modelled; both are stated in the limitations rather than hidden.
+\emph{Threat model.} The adversary is a passive statistical distinguisher in Cachin's sense \cite{ref21}: it observes the final text, knows the scheme and the deployment mode but not the key, cannot modify the text, and outputs a binary decision. Against this adversary the paper measures rather than proves: the synchronization string, the length field and the CRC bound the false-alarm rate of the decision rule (5), and the detectors of Tables~\ref{tab:4},~\ref{tab:8} and~\ref{tab:9} quantify how far the stego text drifts from the cover under each statistic. Indistinguishability from natural text in \emph{all} statistics is neither proved nor verified, and an active adversary that edits the text toward its natural distribution is not modelled; both are stated in the limitations rather than hidden.
 
 \subsection{Provable security bounds}\label{security-bounds}
 
@@ -204,7 +206,7 @@ For two Gaussians with a common covariance, the Hellinger affinity is \(\exp(-\d
 With the measured displacements of Table~\ref{tab:12} (\(\mathrm{disp}\le0.0003\) in the worst language), Theorem~\ref{thm:tv} bounds the advantage of every histogram-based test by about \(0.025\) in total variation: the distributional trace of the equivalence edits is provably within a few per cent of chance for a warden that reads the topic distribution. This is the formal counterpart of the measured displacement ratios: the trace is not hidden because the edit is clever, but because the shift is an order of magnitude smaller than the carrier's own window-to-window fluctuation. Tests that read surface forms instead of \(\hat\theta\)---the trained n-gram classifier of Table~\ref{tab:10}---see more, and the two measurements agree: the distribution is quiet, the letters are not.
 
 \paragraph{Active warden.}
-An adversary that rewrites rather than observes acts on the channel through three levers, each of which the scheme answers by an auditable failure rather than a wrong message. Machine translation and clause reordering destroy the key-derived marker words, so the receiver finds no marker and reports no packet; optical character recognition and re-typesetting inject character errors that the CRC catches, again reported as no packet; synonym normalization undoes the substitution itself, deleting the carried bits while the frame may survive, and the length field then reports a short or missing payload. An adversary that actively corrects the distribution toward its natural form---the distribution-correcting warden of the limitations---is not modelled and would trade the warden's own rewriting budget against the reach of eq.~(4); we state this as an open bound rather than pretend to a proof.
+The prisoners' problem already places a warden between sender and receiver \cite{ref39}, and Anderson \cite{ref40} separates the passive warden, who only observes, from the active warden, who may also transform the stego object; Fisk et al.\ \cite{ref41} built such an active warden for Internet traffic. An adversary that rewrites rather than observes acts on the channel through three levers, each of which the scheme answers by an auditable failure rather than a wrong message. Machine translation and clause reordering destroy the key-derived marker words, so the receiver finds no marker and reports no packet; optical character recognition and re-typesetting inject character errors that the CRC catches, again reported as no packet; synonym normalization undoes the substitution itself, deleting the carried bits while the frame may survive, and the length field then reports a short or missing payload. An adversary that actively corrects the distribution toward its natural form---the distribution-correcting warden of the limitations---is not modelled and would trade the warden's own rewriting budget against the reach of eq.~(4); we state this as an open bound rather than pretend to a proof.
 
 \section{Experiments}\label{experiments}
 
@@ -515,7 +517,7 @@ FR & -0.1394 & 1.0144 & 1.0264 \\
 
 \emph{n-gram} is the mean log-likelihood shift per token in per cent, a negative value meaning the stego text is less likely under the model; the two \emph{ratio} columns are stego over cover perplexity, means over three or four cases per language. A ratio below one means the stego text is \emph{less} perplexing than the cover. Perplexity measures fluency, not steganalysis; the trained cover-versus-stego classifier that replaces them is in Table~\ref{tab:10}.
 
-The fluency suite measures how much the edits move the text, not whether a detector can see them, so a trained steganalysis answers the latter question. We trained a window-level cover-versus-stego classifier---word 1--3-gram TF-IDF features with an L2-regularised logistic regression, five-fold cross-validation grouped by document---on the same real-text instances. On the edited regions, the region a warden would inspect, the classifier separates cover from stego in every language: on the edited region it reaches accuracy 0.59--1.00 and a true-positive rate of 0.01--1.00 at a 1 per cent false-alarm rate, with the German and Japanese carriers, whose edits change character and kana forms wholesale, the easiest and the Chinese extended-class edits the hardest (Table~\ref{tab:10}). The shallow statistics of Table~\ref{tab:9} are blind to exactly the edits the trained classifier finds. A whole-document evaluation is depressed by unedited windows that are string-identical between cover and stego and are memorised as cover, so the edited-region evaluation is the headline number; on the controlled aggregate channel the same classifier also beats the hand-designed centroid statistic on the same windows, 0.111 against 0.059 in deviation, although at a 1 per cent false-alarm operating point both are weak (true-positive rate 0.02), which is the honest picture of a distributional signal sitting near the noise floor.
+The fluency suite measures how much the edits move the text, not whether a detector can see them, so a trained steganalysis in the lineage of TS-RNN and TS-CNN \cite{ref34,ref35} answers the latter question. We trained a window-level cover-versus-stego classifier---word 1--3-gram TF-IDF features with an L2-regularised logistic regression, five-fold cross-validation grouped by document---on the same real-text instances. On the edited regions, the region a warden would inspect, the classifier separates cover from stego in every language: on the edited region it reaches accuracy 0.59--1.00 and a true-positive rate of 0.01--1.00 at a 1 per cent false-alarm rate, with the German and Japanese carriers, whose edits change character and kana forms wholesale, the easiest and the Chinese extended-class edits the hardest (Table~\ref{tab:10}). The shallow statistics of Table~\ref{tab:9} are blind to exactly the edits the trained classifier finds. A whole-document evaluation is depressed by unedited windows that are string-identical between cover and stego and are memorised as cover, so the edited-region evaluation is the headline number; on the controlled aggregate channel the same classifier also beats the hand-designed centroid statistic on the same windows, 0.111 against 0.059 in deviation, although at a 1 per cent false-alarm operating point both are weak (true-positive rate 0.02), which is the honest picture of a distributional signal sitting near the noise floor.
 
 \begin{table}[!ht]
 \centering
@@ -541,17 +543,17 @@ real text FR, edited region & 0.384 & 0.771 & 0.497 \\
 \end{tabular}
 \end{table}
 
-Against the generative family the comparison runs the other way. A keyed-sampling baseline on the same hardware class---a key-derived vocabulary split, one bit per sampled token, the receiver reading the bit back from the half each token falls into---delivers 1015 bits into a single generated document of about 650 words with zero bit errors, some forty times the capacity of the windowed carrier. What it gives up is the carrier itself: the generated text is machine text, and the multilingual model scores it at 37--106 perplexity against 11.7 for the natural English cover, three to nine times more surprising---a footprint an AI-text detector is built to find. Table~\ref{tab:11} lists the measurements.
+Against the generative family the comparison runs the other way. A keyed-sampling baseline on the same hardware class---a key-derived vocabulary split, one bit per sampled token, the receiver reading the bit back from the half each token falls into---delivers 1015 bits into a single generated document of about 650 words with zero bit errors, some forty times the capacity of the windowed carrier. What it gives up is the carrier itself: the generated text is machine text, and the multilingual model scores it at 37--106 perplexity against 11.7 for the natural English cover, three to nine times more surprising---a footprint an AI-text detector is built to find, and one that a trained classifier confirms at AUC 0.998 (Table~\ref{tab:11}). Table~\ref{tab:11} lists the measurements.
 
 \begin{table}[!ht]
 \centering
-\caption{Keyed-sampling generative baseline: cross-model perplexity (Spark-X2.6-4B)}\label{tab:11}
+\caption{Keyed-sampling generative baseline: cross-model perplexity (Spark-X2.6-4B) and trained AI-text-detector AUC}\label{tab:11}
 \footnotesize
 \begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.62}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.38}}@{}}
 \toprule
-text & Spark perplexity \\
+text or detector & value \\
 \midrule
 generated document 1 & 57.95 \\
 generated document 2 & 68.39 \\
@@ -559,9 +561,12 @@ generated document 3 & 48.38 \\
 generated document 4 & 106.31 \\
 generated document 5 & 37.07 \\
 natural English cover & 11.70 \\
+trained AI-text detector (AUC) & 0.998 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+The first six rows are Spark-X2.6-4B perplexity; the last row is the AUC of a trained word 1--3-gram classifier separating the thirty generated documents from 412 natural cover windows (accuracy 0.934, five-fold cross-validation): the machine-text footprint is measured, not argued.
 
 Five keyed documents of 1015 tokens each (about 650 words), one bit per token, zero bit errors; the natural cover is the English window of the earlier tables. The generated texts are three to nine times more perplexing to the scoring model than the natural cover.
 
@@ -599,7 +604,7 @@ Equivalence substitution shifts register: British spellings turn American, three
 
 No human reader study is run; the perceptibility claim is bounded by measurements instead. Word order, syntax, punctuation and capitalisation are untouched by construction, and every edit is released with its context, so a reader who diffs the two texts sees the whole trace. A reader who sees only the stego text is bounded by what a targeted classifier can see: the trained n-gram detector of Table~\ref{tab:10} separates edited regions with true-positive rates of 0.01--1.00 at a 1 per cent false-alarm rate, while the fluency statistics of Table~\ref{tab:9} move by a few per cent. We therefore claim statistical near-invisibility under the tested statistics and machine-perceptibility only by a targeted classifier, and concede the style mixture rather than the word imperceptible.
 
-The corpora are mostly controlled-synthetic; real text validates only the synchronization and equivalence channels, while the aggregate channel needs a synonym resource and has not been tried on real corpora. Chinese decoding requires sender and receiver to segment identically, which is why the encoder emits the token stream alongside the text. The order channel is unusable on real text and serves only as a capacity ceiling. The detection suite of Table~\ref{tab:9} is blind to the equivalence edits, and the trained classifier of Table~\ref{tab:10} is itself a shallow n-gram model; larger neural steganalysis remains untested, which is the shared risk of all permutation-type channels. Multiple senders on one channel, and adversaries that actively correct the distribution against this scheme, are not modelled at all. The security analysis is bounded rather than complete: Theorems~\ref{thm:fa} and~\ref{thm:tv} give a false-alarm bound and a total-variation advantage bound for histogram tests, but a Cachin-style \(\varepsilon\)-security proof against all statistics remains open, and the active-warden treatment is qualitative.
+The corpora are mostly controlled-synthetic; real text validates only the synchronization and equivalence channels, while the aggregate channel needs a synonym resource and has not been tried on real corpora. Chinese decoding requires sender and receiver to segment identically, which is why the encoder emits the token stream alongside the text. The order channel is unusable on real text and serves only as a capacity ceiling. The detection suite of Table~\ref{tab:9} is blind to the equivalence edits, and the trained classifier of Table~\ref{tab:10} is itself a shallow n-gram model; larger neural steganalysis remains untested, which is the shared risk of all permutation-type channels. Multiple senders on one channel, and adversaries that actively correct the distribution against this scheme, are not modelled at all. The security analysis is bounded rather than complete: Theorems~\ref{thm:fa} and~\ref{thm:tv} give a false-alarm bound and a total-variation advantage bound for histogram tests, but a Cachin-style \(\varepsilon\)-security proof against all statistics remains open \cite{ref21,ref36,ref37}, and the active-warden treatment is qualitative \cite{ref39,ref40,ref41}.
 
 \section{Conclusion}\label{conclusion}
 
@@ -607,7 +612,7 @@ The core work of this paper is to make equivalence substitution an auditable cov
 
 One substitution moves the distribution by at most \(D_\varphi/N\); on the controlled corpora about \(0.39L\) positions are replaceable and the displacement is essentially independent of window length, while on real text the slot rate of Table~\ref{tab:6} applies and the displacement shrinks accordingly. Reliable decoding requires the code distance to exceed four times the natural spread, and the two together hold the reliable regime to 1--2 bits per window on the controlled corpora. Windowing turns one position per document into dozens, so a 2000-word document carries 24--50 bits, as much as hundreds of documents used to.
 
-Three-word markers give word-level synchronization, sixteen variants stretch the period sixteen-fold, and a lost passage costs only that passage; the synchronization string, the length field and the CRC hold the probability of emitting a wrong message to the order of \(2^{-c}\), and an unreadable payload is reported as unreadable. This matters more than a few extra bits, because covert communication fears mistaking noise for a message above all.
+Three-word markers give word-level synchronization, sixteen variants stretch the period sixteen-fold, and a lost passage costs only that passage; the synchronization string, the length field and the CRC hold the probability of emitting a wrong message to the order of \(2^{-c}\), and an unreadable payload is reported as unreadable. This matters more than capacity: in covert communication, mistaking noise for a message is the worst failure.
 
 Real text cannot be reordered, so only the word form changes, with word order, syntax, punctuation and capitalisation untouched; Chinese is held to one character for one character and English uses eighty-four pairs, capacity falls to some seventeen bits per thousand characters, and what it buys is text that still reads.
 
@@ -682,6 +687,22 @@ Steganographic channels are dual-use: the same machinery that rotates a key hide
 \bibitem{ref32} Chang C-Y, Clark S. Practical linguistic steganography using contextual synonym substitution and a novel vertex coding method. \emph{Computational Linguistics}, 2014, 40(2): 403--448.
 
 \bibitem{ref33} Chapman M, Davida G. Hiding the hidden: a software system for concealing ciphertext as innocuous text. In: \emph{Proceedings of the First International Conference on Information and Communication Security (ICICS)}, 1997: 335--345.
+
+\bibitem{ref34} Yang Z, Wang K, Li J, Huang Y, Zhang Y-J. TS-RNN: text steganalysis based on recurrent neural networks. \emph{IEEE Signal Processing Letters}, 2019, 26(12): 1743--1747. DOI: 10.1109/LSP.2019.2920452.
+
+\bibitem{ref35} Yang Z, Wei N, Sheng J, Huang Y, Zhang Y-J. TS-CNN: text steganalysis from semantic space based on convolutional neural network. arXiv:1810.08136, 2018.
+
+\bibitem{ref36} Hopper N J, Langford J, von Ahn L. Provably secure steganography. In: \emph{Advances in Cryptology --- CRYPTO 2002}, LNCS 2442, 2002: 77--92. DOI: 10.1007/3-540-45708-9\_6.
+
+\bibitem{ref37} Katzenbeisser S, Petitcolas F A P. Defining security in steganographic systems. In: \emph{Security and Watermarking of Multimedia Contents IV}, Proc. SPIE 4675, 2002: 50--56. DOI: 10.1117/12.465313.
+
+\bibitem{ref38} Dedić N, Itkis G, Reyzin L, Russell S. Upper and lower bounds on black-box steganography. \emph{Journal of Cryptology}, 2009, 22(3): 365--394. DOI: 10.1007/s00145-008-9020-3.
+
+\bibitem{ref39} Simmons G J. The prisoners' problem and the subliminal channel. In: \emph{Advances in Cryptology (CRYPTO '83)}, 1984: 51--67. DOI: 10.1007/978-1-4684-4730-9\_5.
+
+\bibitem{ref40} Anderson R J. Stretching the limits of steganography. In: \emph{Information Hiding (IH 1996)}, LNCS 1174, 1996: 39--48. DOI: 10.1007/3-540-61996-8\_30.
+
+\bibitem{ref41} Fisk G, Fisk M, Papadopoulos C, Neil J. Eliminating steganography in Internet traffic with active wardens. In: \emph{Information Hiding (IH 2002)}, LNCS 2578, 2002: 18--35. DOI: 10.1007/3-540-36415-3\_2.
 
 \end{thebibliography}
 
