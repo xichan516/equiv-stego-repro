@@ -193,7 +193,7 @@ def main():
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         check_ok = C.check_paper()
-    check("check_paper eleven tables", check_ok and buf.getvalue().count("未溯源 0") == 11)
+    check("check_paper twelve tables", check_ok and buf.getvalue().count("未溯源 0") == 12)
 
     passed = sum(1 for _n, ok, _d in checks if ok)
     report = []
@@ -214,7 +214,7 @@ def main():
                   "cover 不会解出报文。")
     report.append("- 所有成功用例的 token 差异数等于 edits，且差异都在同一等价类内。")
     report.append("- 已执行用例槽位不足：%d；16 个用例全部成功。" % skip_count)
-    report.append("- 论文基线未被覆盖：manifest 35/35，`check_paper` 十一张表（含表 6–11 新增内容）通过。")
+    report.append("- 论文基线未被覆盖：manifest 35/35，`check_paper` 十二张表（含表 6–12 新增内容）通过。")
     report.append("")
     report.append("## 限制")
     report.append("")
