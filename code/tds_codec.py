@@ -831,7 +831,8 @@ def verify_all(out=None, check=False):
     scripts = ["run_corpus_study.py", "run_codec_study.py", "run_framing_study.py",
                "run_compare_study.py", "run_window_study.py", "run_realtext_study.py"]
     for s in scripts:
-        r = _sub.run([os.sys.executable, s], cwd=proto, capture_output=True)
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+        r = _sub.run([os.sys.executable, s], cwd=proto, capture_output=True, env=env)
         if r.returncode:
             try:
                 err = r.stderr.decode("utf-8")

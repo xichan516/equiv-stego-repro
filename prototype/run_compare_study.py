@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import math
+import sys
 
 import numpy as np
 
@@ -21,6 +22,11 @@ from run_framing_study import (FR, Channel, build, decoded_by_index, make_pool,
 from tds import framing as F, synth
 from tds.codec import shape_surfaces
 from tds.model import js
+
+# Windows 中文控制台（GBK）打印组合字符（θ̂ 等）会崩；容错替换
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
+    sys.stderr.reconfigure(errors="replace")
 
 MSG = "rotate"
 N_BITS, REP = 1, 5           # 本体制配到 E10 里能交付的工作点
