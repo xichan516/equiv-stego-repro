@@ -233,6 +233,11 @@ def run(carrier, msg_lang, msg, tag):
     sync = [prf_int(KEY, "sync", i, 2) for i in range(SYNC_BITS)]
     bits = pack(msg, sync)
     slots = [i for i, t in enumerate(toks) if t in widx and i >= base]
+    if len(bits) > len(slots) and carrier == "zh":
+        # 表 5 的中文长报文走扩展等价类（307 -> 4205 槽位，E25）
+        classes = ZH_CLASSES_EXT
+        widx = class_index(classes)
+        slots = [i for i, t in enumerate(toks) if t in widx and i >= base]
     if len(bits) > len(slots):
         raise SystemExit(f"{carrier}/{msg_lang}: 需要 {len(bits)} slot，只有 {len(slots)}")
     use = slots[:len(bits)]
