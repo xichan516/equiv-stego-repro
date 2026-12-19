@@ -1,4 +1,4 @@
-"""分布域文本隐写 · 主代码（编码 / 解码 / 自检）。
+﻿"""分布域文本隐写 · 主代码（编码 / 解码 / 自检）。
 
 设计原则
 --------
@@ -475,7 +475,7 @@ _PAPER_HEADERS = {
     8: ["指标", "本体制", "逐槽位替换"],
     9: ["语言", "n-gramΔ%", "distilgpt2比值", "Spark-4B比值"],
     10: ["设置", "偏差", "准确率", "TPR@1%"],
-    11: ["文本", "Spark困惑度"],
+    11: ["文本或检测器", "值"],
     12: ["语言", "自然半径", "编辑位移", "位移/半径"],
 }
 
@@ -622,7 +622,7 @@ def check_paper(check=False):
            8: ["13_vs_literature.md"],
            9: ["27_fluency.md", "28_neural_lm.md", "28_neural_lm_Spark-X2.6-4B.md"],
            10: ["31_detector.md", "31_detector.csv"],
-           11: ["29_generative_baseline.md"],
+           11: ["29_generative_baseline.md", "32_aitext_detector.md", "32_aitext_detector.csv"],
            12: ["30_displacement.md"]}
     # (1-r)^3, r = 0.1/0.2/0.3; plus the Table-6 extended slot rate 4205/75726 = 5.55%
     analytic = {0.729, 0.512, 0.343, 5.55}
