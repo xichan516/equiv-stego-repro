@@ -845,7 +845,8 @@ def verify_all(out=None, check=False):
         for f in fs:
             if f.endswith((".md", ".txt")):
                 p = os.path.join(base, f)
-                got[os.path.relpath(p, RES)] = _hash.sha256(open(p, "rb").read()).hexdigest()
+                got[os.path.relpath(p, RES).replace(os.sep, "/")] = \
+                    _hash.sha256(open(p, "rb").read()).hexdigest()
     want = __import__("json").load(open(man))
     diff = [k for k in want if got.get(k) != want[k]]
     print(f"核对 {len(want)} 个文件：" + ("全部一致" if not diff else f"{len(diff)} 个不一致 {diff[:3]}"))
